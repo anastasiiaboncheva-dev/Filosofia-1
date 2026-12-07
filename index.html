@@ -1,180 +1,87 @@
 <!DOCTYPE html>
 <html lang="fi">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Kertauskortit</title>
-  <style>
-    :root { --bg: #1e1e1e; --surface: #262626; --text: #dcddde; --muted: #999; --accent: #7f6df2; --border: #363636; }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body { font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); line-height: 1.6; padding: 20px; }
-    .container { max-width: 720px; margin: 0 auto; }
-    header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px; margin-bottom: 30px; padding-bottom: 15px; border-bottom: 1px solid var(--border); }
-    h1 { font-size: 1.3rem; font-weight: 600; }
-    .tabs { display: flex; gap: 8px; }
-    .tab-btn { padding: 8px 16px; border: 1px solid var(--border); background: var(--surface); border-radius: 6px; cursor: pointer; color: var(--text); font-weight: 500; }
-    .tab-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
-    .view { display: none; }
-    .view.active { display: block; }
-    .sr-box { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 35px 25px; text-align: center; }
-    .sr-meta { font-size: 0.85rem; color: var(--muted); margin-bottom: 20px; }
-    .sr-question { font-size: 1.3rem; font-weight: 600; min-height: 80px; display: flex; align-items: center; justify-content: center; margin-bottom: 20px; }
-    .sr-answer { display: none; padding: 20px; background: var(--bg); border-radius: 8px; margin-bottom: 20px; font-size: 1.15rem; border-left: 3px solid var(--accent); }
-    .btn-primary { background: var(--accent); color: white; border: none; padding: 12px 28px; font-size: 1rem; border-radius: 8px; cursor: pointer; font-weight: 600; }
-    .rating-grid { display: none; grid-template-columns: repeat(4, 1fr); gap: 8px; }
-    @media (max-width: 550px) { .rating-grid { grid-template-columns: repeat(2, 1fr); } }
-    .rate-btn { padding: 12px 6px; border: none; border-radius: 8px; color: white; font-weight: 600; cursor: pointer; display: flex; flex-direction: column; align-items: center; }
-    .rate-btn span { font-size: 0.75rem; font-weight: 400; }
-    .note-card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 20px; margin-bottom: 16px; }
-    .note-card h2 { font-size: 1.15rem; color: var(--accent); margin-bottom: 10px; }
-    .note-content { white-space: pre-wrap; }
-    .footer-actions { text-align: center; margin-top: 20px; }
-    .reset-link { font-size: 0.8rem; color: var(--muted); text-decoration: underline; cursor: pointer; background: none; border: none; }
-  </style>
-</head>
-<body>
-<div class="container">
-  <header>
-    <h1>Muistiinpanot & Kertaus</h1>
-    <div class="tabs">
-      <button class="tab-btn active" onclick="switchTab('trainer')">Kertaa (<span id="due-badge">0</span>)</button>
-      <button class="tab-btn" onclick="switchTab('notes')">Muistiinpanot</button>
-    </div>
-  </header>
-
-  <div id="view-trainer" class="view active">
-    <div class="sr-box">
-      <div class="sr-meta" id="sr-status">Ladataan...</div>
-      <div class="sr-question" id="sr-question"></div>
-      <div class="sr-answer" id="sr-answer"></div>
-      <button class="btn-primary" id="sr-show-btn" onclick="showAnswer()">Näytä vastaus</button>
-      <div class="rating-grid" id="sr-controls">
-        <button class="rate-btn" style="background:#e05252" onclick="rateCard(1)">Uudelleen<span>1 min</span></button>
-        <button class="rate-btn" style="background:#d99b26" onclick="rateCard(2)">Vaikea<span>1 pv</span></button>
-        <button class="rate-btn" style="background:#3ea868" onclick="rateCard(3)">Hyvä<span id="g-lbl">3 pv</span></button>
-        <button class="rate-btn" style="background:#4a90e2" onclick="rateCard(4)">Helppo<span id="e-lbl">5 pv</span></button>
-      </div>
-    </div>
-    <div class="footer-actions">
-      <button class="reset-link" onclick="resetProgress()">Nollaa edistyminen</button>
-    </div>
-  </div>
-
-  <div id="view-notes" class="view">
-    <div id="notes-list"></div>
-  </div>
-</div>
-
-<script>
-  const NOTES_DATA = [
-    {
-      title: "Filosofia & Etiikka",
-      content: `Mikä on Jeremy Benthamin utilitarismiin liittyvä yksikkö, jolla kuvataan mielihyvän ja onnellisuuden määrää?::Hedoni`
-    }
-  ];
-
-  const KEY = 'sr_fi_final_v1';
-  let prog = JSON.parse(localStorage.getItem(KEY) || '{}');
-  let cards = [];
-  let due = [];
-  let cur = null;
-
-  NOTES_DATA.forEach(function(n, ni) {
-    n.content.split('\n').forEach(function(l, li) {
-      var t = l.trim();
-      if (t.indexOf('::') !== -1 && t.indexOf('#') !== 0) {
-        var parts = t.split('::');
-        var q = parts[0].trim();
-        var a = parts.slice(1).join('::').trim();
-        if (q && a) {
-          cards.push({ id: 'c_' + ni + '_' + li, q: q, a: a, src: n.title });
-        }
-      }
-    });
-  });
-
-  var nl = document.getElementById('notes-list');
-  NOTES_DATA.forEach(function(n) {
-    var div = document.createElement('div');
-    div.className = 'note-card';
-    div.innerHTML = '<h2>' + n.title + '</h2><div class="note-content">' + n.content.replace(/::/g, ' — ') + '</div>';
-    nl.appendChild(div);
-  });
-
-  function next() {
-    document.getElementById('sr-answer').style.display = 'none';
-    document.getElementById('sr-controls').style.display = 'none';
-    var now = Date.now();
-    due = cards.filter(function(c) {
-      return !prog[c.id] || prog[c.id].next <= now;
-    });
-    document.getElementById('due-badge').innerText = due.length;
-
-    if (due.length === 0) {
-      document.getElementById('sr-status').innerText = 'Valmista!';
-      document.getElementById('sr-question').innerText = 'Kaikki tämän päivän kortit on kerrattu. Palaa huomenna!';
-      document.getElementById('sr-show-btn').style.display = 'none';
-      return;
-    }
-
-    cur = due[0];
-    var it = prog[cur.id] || { int: 1, ease: 2.5 };
-    document.getElementById('g-lbl').innerText = Math.max(3, Math.round(it.int * it.ease)) + ' pv';
-    document.getElementById('e-lbl').innerText = Math.max(5, Math.round(it.int * it.ease * 1.3)) + ' pv';
-    document.getElementById('sr-status').innerText = 'Jäljellä: ' + due.length + ' | ' + cur.src;
-    document.getElementById('sr-question').innerText = cur.q;
-    document.getElementById('sr-answer').innerText = cur.a;
-    document.getElementById('sr-show-btn').style.display = 'inline-block';
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Filosofia — Muistiinpanot, Flashcardit & Käsitekartta</title>
+<style>
+  :root {
+    --bg-main: #161618;
+    --bg-panel: #1e1e22;
+    --bg-card: #26262c;
+    --border: #34343c;
+    --text: #ececf1;
+    --text-muted: #9a9aa6;
+    --accent: #7c5dfa;
+    --accent-hover: #9277ff;
+    --teal: #1d3b3a;
+    --teal-border: #388e8b;
+    --green: #1d3829;
+    --green-border: #3b9c67;
+    --purple: #2d2142;
+    --purple-border: #7c5dfa;
+    --amber: #3d311c;
+    --amber-border: #c99232;
   }
 
-  function showAnswer() {
-    document.getElementById('sr-answer').style.display = 'block';
-    document.getElementById('sr-show-btn').style.display = 'none';
-    document.getElementById('sr-controls').style.display = 'grid';
-  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  body { background: var(--bg-main); color: var(--text); height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
 
-  function rateCard(q) {
-    var it = prog[cur.id] || { int: 1, ease: 2.5 };
-    if (q === 1) {
-      it.int = 0;
-      it.ease = Math.max(1.3, it.ease - 0.2);
-      it.next = Date.now();
-      due.push(due.shift());
-    } else {
-      if (q === 2) {
-        it.int = 1;
-        it.ease = Math.max(1.3, it.ease - 0.15);
-      } else if (q === 3) {
-        it.int = Math.max(3, Math.round(it.int * it.ease));
-      } else if (q === 4) {
-        it.int = Math.max(5, Math.round(it.int * it.ease * 1.3));
-        it.ease += 0.15;
-      }
-      it.next = Date.now() + it.int * 86400000;
-      due.shift();
-    }
-    prog[cur.id] = it;
-    localStorage.setItem(KEY, JSON.stringify(prog));
-    next();
+  /* Yläpalkki */
+  header {
+    background: var(--bg-panel);
+    border-bottom: 1px solid var(--border);
+    padding: 12px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    z-index: 10;
   }
-
-  function switchTab(t) {
-    var btns = document.querySelectorAll('.tab-btn');
-    btns[0].classList.toggle('active', t === 'trainer');
-    btns[1].classList.toggle('active', t === 'notes');
-    document.getElementById('view-trainer').classList.toggle('active', t === 'trainer');
-    document.getElementById('view-notes').classList.toggle('active', t === 'notes');
+  .brand { font-weight: 700; font-size: 1.15rem; display: flex; align-items: center; gap: 8px; }
+  .tabs { display: flex; gap: 8px; }
+  .tab-btn {
+    background: var(--bg-card);
+    color: var(--text-muted);
+    border: 1px solid var(--border);
+    padding: 8px 16px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: 600;
+    transition: 0.15s;
   }
+  .tab-btn:hover { color: var(--text); border-color: var(--accent); }
+  .tab-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
 
-  function resetProgress() {
-    if (confirm('Nollataanko edistyminen?')) {
-      localStorage.removeItem(KEY);
-      prog = {};
-      next();
-    }
+  .backup-actions { display: flex; gap: 6px; }
+  .small-btn {
+    background: transparent;
+    color: var(--text-muted);
+    border: 1px solid var(--border);
+    padding: 6px 10px;
+    border-radius: 6px;
+    font-size: 0.8rem;
+    cursor: pointer;
   }
+  .small-btn:hover { color: var(--text); border-color: var(--text-muted); }
 
-  next();
-</script>
-</body>
-</html>
+  /* Välilehtien sisältö */
+  .view { display: none; flex: 1; overflow: hidden; }
+  .view.active { display: flex; }
+
+  /* 1. MUISTIINPANOT */
+  .sidebar {
+    width: 260px;
+    background: var(--bg-panel);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    padding: 14px;
+    gap: 10px;
+  }
+  .new-note-btn {
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    padding: 10px;
