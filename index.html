@@ -393,4 +393,853 @@
     <button class="tab-btn" id="tab-canvas" onclick="switchTab('canvas', this)">Käsitekartta</button>
   </div>
   <div class="backup-actions">
-    <button class="small-btn obsidian-btn" id="btn-folder" onclick="document.getElementById('obsidian-folder').click()" title="Valitse Obsidian-kansio">📂 Tuo Obsidian
+    <button class="small-btn obsidian-btn" id="btn-folder" onclick="document.getElementById('obsidian-folder').click()" title="Valitse Obsidian-kansio">📂 Tuo Obsidian-kansio</button>
+    <input type="file" id="obsidian-folder" style="display:none" webkitdirectory directory multiple onchange="importObsidianFiles(event)">
+    <button class="small-btn" onclick="exportData()" title="Lataa varmuuskopio">Vie tiedot</button>
+    <button class="small-btn" onclick="document.getElementById('import-file').click()" title="Palauta varmuuskopio">Tuo tiedot</button>
+    <input type="file" id="import-file" style="display:none" accept=".json" onchange="importData(event)">
+  </div>
+</header>
+
+<!-- 1. MUISTIINPANOT -->
+<div id="view-notes" class="view active">
+  <aside class="sidebar">
+    <button class="new-note-btn" onclick="createNote()">+ Uusi aihe</button>
+    <input type="text" id="note-search" class="search-input" placeholder="Etsi kansioista ja aiheista..." oninput="renderTree()">
+    <div class="tree-container" id="note-tree"></div>
+  </aside>
+  <main class="editor-area">
+    <div class="editor-topbar">
+      <input type="text" id="note-title" class="note-title-input" placeholder="Aiheen otsikko..." oninput="saveCurrentNote()">
+      <button class="mode-toggle" id="edit-mode-btn" onclick="toggleEditMode()">✏️ Muokkaa tekstiä</button>
+    </div>
+    <div id="note-preview" class="note-preview"></div>
+    <textarea id="note-body" class="note-body-input" placeholder="Kirjoita tai liitä muistiinpanot tähän..." oninput="saveCurrentNote()"></textarea>
+  </main>
+</div>
+
+<!-- 2. FLASHCARDIT -->
+<div id="view-cards" class="view">
+  <div class="card-stage" onclick="flipCard()">
+    <span class="card-badge" id="card-side-label">KYSYMYS</span>
+    <span class="card-counter" id="card-counter">1 / 1</span>
+    <div class="card-text" id="card-display">Ei kortteja vielä.</div>
+    <div class="card-hint">Klikkaa korttia kääntääksesi</div>
+  </div>
+
+  <div class="card-controls">
+    <button class="ctrl-btn" onclick="prevCard()">← Edellinen</button>
+    <button class="ctrl-btn" onclick="flipCard()">Käännä</button>
+    <button class="ctrl-btn" onclick="nextCard()">Seuraava →</button>
+    <button class="ctrl-btn" style="color:#ff6b6b" onclick="deleteCurrentCard()">Poista kortti</button>
+  </div>
+
+  <div class="add-card-box">
+    <strong>+ Lisää uusi flashcard</strong>
+    <input type="text" id="new-q" placeholder="Kysymys tai käsite">
+    <input type="text" id="new-a" placeholder="Vastaus tai selitys">
+    <button class="new-note-btn" onclick="addCard()">Lisää kortti pakkaan</button>
+  </div>
+</div>
+
+<!-- 3. KÄSITEKARTTA -->
+<div id="view-canvas" class="view">
+  <div class="canvas-top-bar">
+    <span style="font-size:0.85rem;color:var(--text-muted)">Kartta:</span>
+    <select id="canvas-selector" class="canvas-select" onchange="switchCanvas(this.value)"></select>
+    <button class="small-btn" onclick="createNewCanvas()">+ Uusi</button>
+  </div>
+
+  <div class="zoom-controls">
+    <button class="tool-btn" onclick="changeZoom(0.15)" title="Lähennä">+</button>
+    <button class="tool-btn" onclick="fitCanvasToScreen()" title="Sovita ruudulle">⛶</button>
+    <button class="tool-btn" onclick="changeZoom(-0.15)" title="Loitonna">−</button>
+  </div>
+
+  <div id="canvas-stage">
+    <svg id="canvas-lines"></svg>
+    <div id="canvas-nodes"></div>
+  </div>
+
+  <div class="canvas-toolbar">
+    <button class="tool-btn" onclick="addNode('5')">+ Turkoosi</button>
+    <button class="tool-btn" onclick="addNode('4')">+ Vihreä</button>
+    <button class="tool-btn" onclick="addNode('6')">+ Violetti</button>
+    <button class="tool-btn" onclick="addNode('2')">+ Oranssi</button>
+    <button class="tool-btn" onclick="addNode('1')">+ Punainen</button>
+    <button class="tool-btn" onclick="addImageNode()">+ Kuva</button>
+    <button class="tool-btn" id="connect-btn" onclick="toggleConnectMode()">🔗 Yhdistä</button>
+    <button class="tool-btn" style="color:#ff6b6b" onclick="clearLines()">Poista viivat</button>
+  </div>
+</div>
+
+<script>
+  const defaultData = {
+    notes: [
+      { id: 1, folderPath: "Esimerkki", title: "Etiikka", body: "Tuo oma Obsidian-kansiosi yläkulman napista niin saat kaikki kansiot, muistiinpanot ja käsitekartat näkyviin." }
+    ],
+    cards: [],
+    canvases: {
+      "Pääkartta": { folderPath: "Esimerkki", nodes: [], edges: [] }
+    },
+    images: {}
+  };
+
+  let state = defaultData;
+  try {
+    const saved = localStorage.getItem("filosofia_app_v3");
+    if (saved) state = JSON.parse(saved);
+  } catch (e) {}
+
+  if (!state.canvases) state.canvases = defaultData.canvases;
+  if (!state.images) state.images = {};
+
+  let activeNoteId = state.notes[0]?.id || null;
+  let activeCanvasName = Object.keys(state.canvases)[0] || "Pääkartta";
+  let isEditMode = false;
+  let openFolders = {};
+  let cardIndex = 0;
+  let isFlipped = false;
+  let connectMode = false;
+  let connectFromId = null;
+  let storageWarned = false;
+
+  // Canvaksen panorointi & zoom
+  let panX = 40, panY = 70, zoom = 0.85;
+
+  function saveState() {
+    try {
+      localStorage.setItem("filosofia_app_v3", JSON.stringify(state));
+    } catch (err) {
+      if (!storageWarned) {
+        storageWarned = true;
+        alert("Huom: Kuvat ja muistiinpanot ylittivät selaimen 5 Mt pikamuistin.\n\nKaikki näkyy sivulla normaalisti, mutta paina 'Vie tiedot' tallentaaksesi paketin tiedostoksi!");
+      }
+    }
+  }
+
+  function switchTab(tab, btn) {
+    document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+    document.getElementById("view-" + tab).classList.add("active");
+    if (btn) btn.classList.add("active");
+    if (tab === "canvas") {
+      renderCanvas();
+      setTimeout(fitCanvasToScreen, 30);
+    }
+  }
+
+  function toggleEditMode() {
+    isEditMode = !isEditMode;
+    const btn = document.getElementById("edit-mode-btn");
+    const preview = document.getElementById("note-preview");
+    const textarea = document.getElementById("note-body");
+
+    if (isEditMode) {
+      btn.textContent = "👁️ Näytä kuvat & linkit";
+      preview.style.display = "none";
+      textarea.style.display = "block";
+    } else {
+      btn.textContent = "✏️ Muokkaa tekstiä";
+      textarea.style.display = "none";
+      preview.style.display = "block";
+      renderPreview();
+    }
+  }
+
+  function fileToDataUrl(file) {
+    return new Promise((resolve) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = () => resolve("");
+      reader.readAsDataURL(file);
+    });
+  }
+
+  // KOKO OBSIDIAN-KANSION TUONTI (HIERARKIA, KUVAT, .MD, .CANVAS)
+  async function importObsidianFiles(e) {
+    const files = Array.from(e.target.files || []);
+    if (files.length === 0) return;
+
+    const btnFolder = document.getElementById("btn-folder");
+    const origLabel = btnFolder.textContent;
+    btnFolder.textContent = "⏳ Tuodaan kansiota...";
+
+    let importedNotes = 0;
+    let importedCards = 0;
+    let importedCanvases = 0;
+
+    try {
+      // 1. Lataa kuvatiedostot muistiin
+      for (const file of files) {
+        const relPath = (file.webkitRelativePath || file.name).replace(/\\/g, "/");
+        if (relPath.includes("/.obsidian/")) continue;
+        if (/\.(png|jpe?g|gif|webp|svg|bmp)$/i.test(file.name) && file.size < 4 * 1024 * 1024) {
+          const dataUrl = await fileToDataUrl(file);
+          if (dataUrl) {
+            state.images[file.name.toLowerCase()] = dataUrl;
+            state.images[relPath.toLowerCase()] = dataUrl;
+            // Tallennetaan myös ilman pääkansion etuliitettä
+            const withoutRoot = relPath.split("/").slice(1).join("/").toLowerCase();
+            if (withoutRoot) state.images[withoutRoot] = dataUrl;
+          }
+        }
+      }
+
+      // Korvataan esimerkkidata tuonnin yhteydessä, jos kyseessä on ensimmäinen tuonti
+      if (state.notes.length === 1 && state.notes[0].folderPath === "Esimerkki") {
+        state.notes = [];
+        state.canvases = {};
+      }
+
+      // 2. Lue .md- ja .canvas-tiedostot
+      for (const file of files) {
+        const relPath = (file.webkitRelativePath || file.name).replace(/\\/g, "/");
+        if (relPath.includes("/.obsidian/")) continue;
+
+        const parts = relPath.split("/");
+        // Pääkansion nimi + kaikki alikansiot polkuna (esim. "FILOSOFIA/1 Kurssi/Tietoteoria")
+        const folderPath = parts.length > 1 ? parts.slice(0, -1).join("/") : "Pääkansio";
+        openFolders[parts[0]] = true;
+
+        if (/\.md$/i.test(file.name)) {
+          const text = await file.text();
+          const title = file.name.replace(/\.md$/i, "");
+          const existing = state.notes.find(n => n.title.toLowerCase() === title.toLowerCase() && n.folderPath === folderPath);
+          if (existing) {
+            existing.body = text;
+          } else {
+            state.notes.push({ id: Date.now() + Math.random(), folderPath, title, body: text });
+          }
+          importedNotes++;
+
+          text.split("\n").forEach(line => {
+            const match = line.match(/^[-*]?\s*(.+?)\s*(?:::|>>)\s*(.+)$/);
+            if (match) {
+              state.cards.push({ q: match[1].trim(), a: match[2].trim() });
+              importedCards++;
+            }
+          });
+        }
+
+        if (/\.canvas$/i.test(file.name)) {
+          try {
+            const canvasData = JSON.parse(await file.text());
+            const canvasTitle = file.name.replace(/\.canvas$/i, "");
+            const nodes = [];
+            const edges = [];
+
+            let minX = 0, minY = 0;
+            if (Array.isArray(canvasData.nodes) && canvasData.nodes.length > 0) {
+              minX = Math.min(...canvasData.nodes.map(n => n.x || 0));
+              minY = Math.min(...canvasData.nodes.map(n => n.y || 0));
+            }
+
+            if (Array.isArray(canvasData.nodes)) {
+              canvasData.nodes.forEach((n, idx) => {
+                let text = n.text || "";
+                let imgSrc = "";
+                let isImageNode = false;
+
+                // Jos Obsidian-solmu on tiedosto (kuva tai .md)
+                if (n.type === "file" && n.file) {
+                  const cleanFile = decodeURIComponent(n.file).replace(/\\/g, "/");
+                  const fileNameOnly = cleanFile.split("/").pop().toLowerCase();
+                  if (/\.(png|jpe?g|gif|webp|svg|bmp)$/i.test(fileNameOnly)) {
+                    imgSrc = state.images[cleanFile.toLowerCase()] || state.images[fileNameOnly] || "";
+                    isImageNode = true;
+                    text = "";
+                  } else {
+                    text = cleanFile.split("/").pop().replace(/\.md$/i, "");
+                  }
+                } else if (n.type === "link" && n.url) {
+                  if (/\.(png|jpe?g|gif|webp|svg)/i.test(n.url)) {
+                    imgSrc = n.url;
+                    isImageNode = true;
+                  } else {
+                    text = n.url;
+                  }
+                }
+
+                // Jos tekstisolmun sisällä on upotettu kuva (![](data:image...) tai ![[kuva.png]])
+                const base64Match = text.match(/!\[[^\]]*\]\((data:image\/[^)]+)\)/);
+                if (base64Match) {
+                  imgSrc = base64Match[1];
+                  text = text.replace(base64Match[0], "").trim();
+                  if (!text) isImageNode = true;
+                }
+                const wikiImgMatch = text.match(/!\[\[([^\]]+\.(?:png|jpe?g|gif|webp|svg|bmp))\]\]/i);
+                if (wikiImgMatch) {
+                  const k = wikiImgMatch[1].split("|")[0].split("/").pop().trim().toLowerCase();
+                  if (state.images[k]) imgSrc = state.images[k];
+                  text = text.replace(wikiImgMatch[0], "").trim();
+                  if (!text) isImageNode = true;
+                }
+
+                // Siistitään markdown-otsikkomerkit (#) pois kortin tekstistä
+                text = text.replace(/^#+\s*/gm, "").trim();
+
+                nodes.push({
+                  id: n.id || ("obs_" + Date.now() + "_" + idx),
+                  x: Math.round((n.x || 0) - minX + 40),
+                  y: Math.round((n.y || 0) - minY + 40),
+                  w: n.width || (isImageNode ? 260 : 240),
+                  h: n.height || (isImageNode ? 180 : 60),
+                  color: String(n.color || "5"),
+                  text,
+                  img: imgSrc,
+                  isImage: isImageNode
+                });
+              });
+            }
+
+            if (Array.isArray(canvasData.edges)) {
+              canvasData.edges.forEach(edge => {
+                if (edge.fromNode && edge.toNode) {
+                  edges.push({ from: edge.fromNode, to: edge.toNode });
+                }
+              });
+            }
+
+            const uniqueName = state.canvases[canvasTitle] ? `${canvasTitle} (${folderPath.split("/").pop()})` : canvasTitle;
+            state.canvases[uniqueName] = { folderPath, nodes, edges };
+            activeCanvasName = uniqueName;
+            importedCanvases++;
+          } catch (err) {
+            console.warn("Canvas-luku epäonnistui:", file.name, err);
+          }
+        }
+      }
+
+      if (state.notes.length > 0) activeNoteId = state.notes[0].id;
+      saveState();
+      renderTree();
+      renderCards();
+      renderCanvas();
+
+      alert(`Tuonti valmis!\n• ${importedNotes} muistiinpanoa (kansiohierarkiassa)\n• ${importedCanvases} käsitekarttaa (.canvas)\n• ${importedCards} flashcard-korttia`);
+    } catch (err) {
+      alert("Virhe tuonnissa: " + err.message);
+    } finally {
+      btnFolder.textContent = origLabel;
+      e.target.value = "";
+    }
+  }
+
+  // SISÄKKÄINEN KANSIOHIERARKIA (PUU)
+  function renderTree() {
+    const container = document.getElementById("note-tree");
+    const query = (document.getElementById("note-search")?.value || "").toLowerCase();
+    container.innerHTML = "";
+
+    const root = { folders: {}, notes: [], canvases: [] };
+
+    // Lisää muistiinpanot puuhun
+    state.notes.forEach(n => {
+      if (query && !n.title.toLowerCase().includes(query) && !n.body.toLowerCase().includes(query) && !(n.folderPath || "").toLowerCase().includes(query)) return;
+      const parts = (n.folderPath || "Muut").split("/").filter(Boolean);
+      let curr = root;
+      parts.forEach(p => {
+        if (!curr.folders[p]) curr.folders[p] = { folders: {}, notes: [], canvases: [] };
+        curr = curr.folders[p];
+      });
+      curr.notes.push(n);
+    });
+
+    // Lisää käsitekartat (.canvas) samaan kansiopuuhun
+    Object.entries(state.canvases).forEach(([cName, cObj]) => {
+      if (query && !cName.toLowerCase().includes(query)) return;
+      const parts = (cObj.folderPath || "Käsitekartat").split("/").filter(Boolean);
+      let curr = root;
+      parts.forEach(p => {
+        if (!curr.folders[p]) curr.folders[p] = { folders: {}, notes: [], canvases: [] };
+        curr = curr.folders[p];
+      });
+      curr.canvases.push(cName);
+    });
+
+    function buildNodeDOM(node, pathPrefix, parentEl) {
+      Object.keys(node.folders).sort((a, b) => a.localeCompare(b, "fi")).forEach(fName => {
+        const fullPath = pathPrefix ? `${pathPrefix}/${fName}` : fName;
+        const isOpen = !!openFolders[fullPath] || !!query;
+
+        const row = document.createElement("div");
+        row.className = "tree-folder-row";
+        row.innerHTML = `<span>${isOpen ? "▼" : "▶"} 📁 ${fName}</span>`;
+        row.onclick = () => {
+          openFolders[fullPath] = !openFolders[fullPath];
+          renderTree();
+        };
+
+        const childrenBox = document.createElement("div");
+        childrenBox.className = "tree-children" + (isOpen ? "" : " collapsed");
+
+        parentEl.appendChild(row);
+        parentEl.appendChild(childrenBox);
+        buildNodeDOM(node.folders[fName], fullPath, childrenBox);
+      });
+
+      // Käsitekartat kansion sisällä
+      node.canvases.sort((a, b) => a.localeCompare(b, "fi")).forEach(cName => {
+        const item = document.createElement("div");
+        item.className = "note-item canvas-item";
+        item.innerHTML = `<span>🗺️ ${cName}</span>`;
+        item.onclick = () => {
+          activeCanvasName = cName;
+          switchTab("canvas", document.getElementById("tab-canvas"));
+        };
+        parentEl.appendChild(item);
+      });
+
+      // Muistiinpanot kansion sisällä
+      node.notes.sort((a, b) => a.title.localeCompare(b.title, "fi")).forEach(n => {
+        const item = document.createElement("div");
+        item.className = "note-item" + (n.id === activeNoteId ? " active" : "");
+        item.innerHTML = `<span>📄 ${n.title || "Nimetön"}</span><button class="del-note" onclick="deleteNote(event, ${n.id})">✕</button>`;
+        item.onclick = () => selectNote(n.id);
+        parentEl.appendChild(item);
+      });
+    }
+
+    buildNodeDOM(root, "", container);
+
+    const current = state.notes.find(n => n.id === activeNoteId);
+    document.getElementById("note-title").value = current ? current.title : "";
+    document.getElementById("note-body").value = current ? current.body : "";
+    if (!isEditMode) renderPreview();
+  }
+
+  function renderPreview() {
+    const preview = document.getElementById("note-preview");
+    const current = state.notes.find(n => n.id === activeNoteId);
+    if (!current) {
+      preview.innerHTML = "<p style='color:var(--text-muted)'>Valitse muistiinpano vasemmalta kansiopuusta.</p>";
+      return;
+    }
+
+    let html = current.body
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;");
+
+    html = html.replace(/!\[([^\]]*)\]\(([^)]+)\)/g, (m, alt, src) => {
+      let resolved = src.trim();
+      if (!resolved.startsWith("data:") && !resolved.startsWith("http")) {
+        const key = decodeURIComponent(resolved).split("/").pop().toLowerCase();
+        if (state.images[key]) resolved = state.images[key];
+      }
+      return `<img src="${resolved}" alt="${alt}">`;
+    });
+
+    html = html.replace(/!\[\[([^\]]+)\]\]/g, (m, fname) => {
+      const key = fname.split("|")[0].split("/").pop().trim().toLowerCase();
+      if (state.images[key]) return `<img src="${state.images[key]}" alt="${key}">`;
+      return `<span style="color:var(--text-muted)">[Kuva: ${fname}]</span>`;
+    });
+
+    html = html.replace(/\[\[([^\]]+)\]\]/g, (m, target) => {
+      const clean = target.split("|")[0].trim();
+      const label = target.split("|")[1] || clean;
+      return `<span class="wiki-link" onclick="openNoteByTitle('${clean.replace(/'/g, "\\'")}')">${label}</span>`;
+    });
+
+    html = html.replace(/^### (.+)$/gm, "<h3>$1</h3>");
+    html = html.replace(/^## (.+)$/gm, "<h2>$1</h2>");
+    html = html.replace(/^# (.+)$/gm, "<h1>$1</h1>");
+    html = html.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+    html = html.replace(/\n/g, "<br>");
+
+    preview.innerHTML = html;
+  }
+
+  function openNoteByTitle(title) {
+    const found = state.notes.find(n => n.title.toLowerCase() === title.toLowerCase());
+    if (found) {
+      activeNoteId = found.id;
+      const parts = (found.folderPath || "").split("/");
+      let acc = "";
+      parts.forEach(p => {
+        acc = acc ? `${acc}/${p}` : p;
+        openFolders[acc] = true;
+      });
+      renderTree();
+    } else {
+      alert(`Muistiinpanoa "${title}" ei löytynyt.`);
+    }
+  }
+
+  function selectNote(id) {
+    activeNoteId = id;
+    renderTree();
+  }
+
+  function createNote() {
+    const newId = Date.now();
+    state.notes.unshift({ id: newId, folderPath: "Omat muistiinpanot", title: "Uusi aihe", body: "" });
+    openFolders["Omat muistiinpanot"] = true;
+    activeNoteId = newId;
+    saveState();
+    renderTree();
+  }
+
+  function saveCurrentNote() {
+    const current = state.notes.find(n => n.id === activeNoteId);
+    if (!current) return;
+    current.title = document.getElementById("note-title").value;
+    current.body = document.getElementById("note-body").value;
+    saveState();
+    renderTree();
+  }
+
+  function deleteNote(e, id) {
+    e.stopPropagation();
+    state.notes = state.notes.filter(n => n.id !== id);
+    if (activeNoteId === id) activeNoteId = state.notes[0]?.id || null;
+    saveState();
+    renderTree();
+  }
+
+  // FLASHCARDIT
+  function renderCards() {
+    document.getElementById("card-count-badge").textContent = state.cards.length;
+    const display = document.getElementById("card-display");
+    const label = document.getElementById("card-side-label");
+    const counter = document.getElementById("card-counter");
+
+    if (state.cards.length === 0) {
+      display.textContent = "Ei kortteja vielä. Lisää ensimmäinen kortti alta!";
+      label.textContent = "TYHJÄ";
+      counter.textContent = "0 / 0";
+      return;
+    }
+    if (cardIndex >= state.cards.length) cardIndex = 0;
+    if (cardIndex < 0) cardIndex = state.cards.length - 1;
+
+    const c = state.cards[cardIndex];
+    label.textContent = isFlipped ? "VASTAUS" : "KYSYMYS";
+    display.textContent = isFlipped ? c.a : c.q;
+    counter.textContent = `${cardIndex + 1} / ${state.cards.length}`;
+  }
+
+  function flipCard() { if (state.cards.length) { isFlipped = !isFlipped; renderCards(); } }
+  function nextCard() { isFlipped = false; cardIndex++; renderCards(); }
+  function prevCard() { isFlipped = false; cardIndex--; renderCards(); }
+
+  function addCard() {
+    const q = document.getElementById("new-q").value.trim();
+    const a = document.getElementById("new-a").value.trim();
+    if (!q || !a) return;
+    state.cards.push({ q, a });
+    document.getElementById("new-q").value = "";
+    document.getElementById("new-a").value = "";
+    cardIndex = state.cards.length - 1;
+    isFlipped = false;
+    saveState();
+    renderCards();
+  }
+
+  function deleteCurrentCard() {
+    if (!state.cards.length) return;
+    state.cards.splice(cardIndex, 1);
+    isFlipped = false;
+    saveState();
+    renderCards();
+  }
+
+  // KÄSITEKARTAT (CANVAS)
+  function getActiveCanvas() {
+    if (!state.canvases[activeCanvasName]) {
+      const keys = Object.keys(state.canvases);
+      activeCanvasName = keys[0] || "Pääkartta";
+      if (!state.canvases[activeCanvasName]) {
+        state.canvases[activeCanvasName] = { folderPath: "Omat", nodes: [], edges: [] };
+      }
+    }
+    return state.canvases[activeCanvasName];
+  }
+
+  function switchCanvas(name) {
+    activeCanvasName = name;
+    renderCanvas();
+    fitCanvasToScreen();
+  }
+
+  function createNewCanvas() {
+    const name = prompt("Uuden käsitekartan nimi:");
+    if (!name) return;
+    state.canvases[name] = { folderPath: "Omat", nodes: [], edges: [] };
+    activeCanvasName = name;
+    saveState();
+    renderCanvas();
+  }
+
+  function applyCanvasTransform() {
+    const stage = document.getElementById("canvas-stage");
+    stage.style.transform = `translate(${panX}px, ${panY}px) scale(${zoom})`;
+  }
+
+  function changeZoom(delta) {
+    zoom = Math.min(2, Math.max(0.2, zoom + delta));
+    applyCanvasTransform();
+  }
+
+  function fitCanvasToScreen() {
+    const c = getActiveCanvas();
+    const view = document.getElementById("view-canvas");
+    if (!c.nodes.length) {
+      panX = 40; panY = 70; zoom = 1;
+      applyCanvasTransform();
+      return;
+    }
+    const maxX = Math.max(...c.nodes.map(n => n.x + (n.w || 250)));
+    const maxY = Math.max(...c.nodes.map(n => n.y + (n.h || 120)));
+    const scaleX = (view.clientWidth - 80) / Math.max(400, maxX);
+    const scaleY = (view.clientHeight - 130) / Math.max(300, maxY);
+    zoom = Math.min(1, Math.max(0.25, Math.min(scaleX, scaleY)));
+    panX = 40;
+    panY = 65;
+    applyCanvasTransform();
+  }
+
+  // Taustan raahaus ja rullazoom
+  const canvasView = document.getElementById("view-canvas");
+  canvasView.addEventListener("mousedown", (e) => {
+    if (e.target.closest(".node") || e.target.closest(".canvas-top-bar") || e.target.closest(".canvas-toolbar") || e.target.closest(".zoom-controls")) return;
+    const startX = e.clientX - panX;
+    const startY = e.clientY - panY;
+    function onMove(ev) {
+      panX = ev.clientX - startX;
+      panY = ev.clientY - startY;
+      applyCanvasTransform();
+    }
+    function onUp() {
+      window.removeEventListener("mousemove", onMove);
+      window.removeEventListener("mouseup", onUp);
+    }
+    window.addEventListener("mousemove", onMove);
+    window.addEventListener("mouseup", onUp);
+  });
+
+  canvasView.addEventListener("wheel", (e) => {
+    e.preventDefault();
+    changeZoom(e.deltaY < 0 ? 0.08 : -0.08);
+  }, { passive: false });
+
+  function renderCanvas() {
+    const selector = document.getElementById("canvas-selector");
+    selector.innerHTML = "";
+    Object.keys(state.canvases).sort((a, b) => a.localeCompare(b, "fi")).forEach(name => {
+      const opt = document.createElement("option");
+      opt.value = name;
+      opt.textContent = name;
+      if (name === activeCanvasName) opt.selected = true;
+      selector.appendChild(opt);
+    });
+
+    const currentCanvas = getActiveCanvas();
+    const container = document.getElementById("canvas-nodes");
+    container.innerHTML = "";
+
+    currentCanvas.nodes.forEach(node => {
+      const el = document.createElement("div");
+      el.className = "node" + (connectFromId === node.id ? " selected" : "") + (node.isImage ? " is-image" : "");
+      el.id = node.id;
+      el.dataset.color = node.color || "5";
+      el.style.left = node.x + "px";
+      el.style.top = node.y + "px";
+      if (node.w) el.style.width = node.w + "px";
+      if (node.h) el.style.minHeight = node.h + "px";
+      if (node.isImage && node.h) el.style.height = node.h + "px";
+
+      const del = document.createElement("button");
+      del.className = "node-del";
+      del.textContent = "✕";
+      del.onclick = (e) => { e.stopPropagation(); deleteNode(node.id); };
+      el.appendChild(del);
+
+      if (node.img) {
+        const img = document.createElement("img");
+        img.src = node.img;
+        el.appendChild(img);
+      }
+
+      if (!node.isImage || node.text) {
+        const content = document.createElement("div");
+        content.className = "node-content";
+        content.contentEditable = true;
+        content.textContent = node.text || "";
+        content.oninput = () => {
+          node.text = content.textContent;
+          saveState();
+          drawLines();
+        };
+        content.onmousedown = (e) => e.stopPropagation();
+        el.appendChild(content);
+      }
+
+      el.onmousedown = (e) => {
+        e.stopPropagation();
+        if (connectMode) {
+          handleConnectClick(node.id);
+          return;
+        }
+        const startX = e.clientX / zoom - node.x;
+        const startY = e.clientY / zoom - node.y;
+
+        function onMove(ev) {
+          node.x = Math.round(ev.clientX / zoom - startX);
+          node.y = Math.round(ev.clientY / zoom - startY);
+          el.style.left = node.x + "px";
+          el.style.top = node.y + "px";
+          drawLines();
+        }
+        function onUp() {
+          window.removeEventListener("mousemove", onMove);
+          window.removeEventListener("mouseup", onUp);
+          saveState();
+        }
+        window.addEventListener("mousemove", onMove);
+        window.addEventListener("mouseup", onUp);
+      };
+
+      container.appendChild(el);
+    });
+    applyCanvasTransform();
+    drawLines();
+  }
+
+  function addNode(color) {
+    const c = getActiveCanvas();
+    c.nodes.push({
+      id: "n" + Date.now(),
+      x: 100 + Math.floor(Math.random() * 150),
+      y: 100 + Math.floor(Math.random() * 150),
+      w: 240,
+      h: 56,
+      color,
+      text: "Uusi käsite",
+      img: "",
+      isImage: false
+    });
+    saveState();
+    renderCanvas();
+  }
+
+  function addImageNode() {
+    const url = prompt("Liitä kuvan verkko-osoite (URL):");
+    if (!url) return;
+    const c = getActiveCanvas();
+    c.nodes.push({
+      id: "n" + Date.now(),
+      x: 160,
+      y: 140,
+      w: 260,
+      h: 180,
+      color: "5",
+      text: "",
+      img: url,
+      isImage: true
+    });
+    saveState();
+    renderCanvas();
+  }
+
+  function deleteNode(id) {
+    const c = getActiveCanvas();
+    c.nodes = c.nodes.filter(n => n.id !== id);
+    c.edges = c.edges.filter(edge => edge.from !== id && edge.to !== id);
+    saveState();
+    renderCanvas();
+  }
+
+  function toggleConnectMode() {
+    connectMode = !connectMode;
+    connectFromId = null;
+    const btn = document.getElementById("connect-btn");
+    btn.classList.toggle("active-mode", connectMode);
+    btn.textContent = connectMode ? "Valitse 1. ja 2. kortti..." : "🔗 Yhdistä";
+    renderCanvas();
+  }
+
+  function handleConnectClick(id) {
+    if (!connectFromId) {
+      connectFromId = id;
+      renderCanvas();
+    } else if (connectFromId !== id) {
+      const c = getActiveCanvas();
+      c.edges.push({ from: connectFromId, to: id });
+      connectFromId = null;
+      connectMode = false;
+      const btn = document.getElementById("connect-btn");
+      btn.classList.remove("active-mode");
+      btn.textContent = "🔗 Yhdistä";
+      saveState();
+      renderCanvas();
+    }
+  }
+
+  function clearLines() {
+    getActiveCanvas().edges = [];
+    saveState();
+    drawLines();
+  }
+
+  function drawLines() {
+    const svg = document.getElementById("canvas-lines");
+    svg.innerHTML = "";
+    const c = getActiveCanvas();
+    c.edges.forEach(edge => {
+      const el1 = document.getElementById(edge.from);
+      const el2 = document.getElementById(edge.to);
+      if (!el1 || !el2) return;
+
+      const x1 = el1.offsetLeft + el1.offsetWidth / 2;
+      const y1 = el1.offsetTop + el1.offsetHeight / 2;
+      const x2 = el2.offsetLeft + el2.offsetWidth / 2;
+      const y2 = el2.offsetTop + el2.offsetHeight / 2;
+
+      const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+      line.setAttribute("x1", x1);
+      line.setAttribute("y1", y1);
+      line.setAttribute("x2", x2);
+      line.setAttribute("y2", y2);
+      line.setAttribute("stroke", "#7c5dfa");
+      line.setAttribute("stroke-width", "3");
+      svg.appendChild(line);
+    });
+  }
+
+  function exportData() {
+    const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "filosofia-muistiinpanot.json";
+    a.click();
+  }
+
+  function importData(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        state = JSON.parse(reader.result);
+        activeNoteId = state.notes[0]?.id || null;
+        activeCanvasName = Object.keys(state.canvases || {})[0] || "Pääkartta";
+        saveState();
+        renderTree();
+        renderCards();
+        renderCanvas();
+      } catch {
+        alert("Tiedosto ei ole kelvollinen varmuuskopio.");
+      }
+    };
+    reader.readAsText(file);
+  }
+
+  renderTree();
+  renderCards();
+  renderCanvas();
+</script>
+</body>
+</html>
