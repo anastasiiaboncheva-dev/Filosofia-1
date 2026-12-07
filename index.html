@@ -27,7 +27,6 @@
   * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
   body { background: var(--bg-main); color: var(--text); height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
 
-  /* Yläpalkki */
   header {
     background: var(--bg-panel);
     border-bottom: 1px solid var(--border);
@@ -54,7 +53,7 @@
   .tab-btn:hover { color: var(--text); border-color: var(--accent); }
   .tab-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
 
-  .backup-actions { display: flex; gap: 6px; }
+  .backup-actions { display: flex; gap: 6px; flex-wrap: wrap; }
   .small-btn {
     background: transparent;
     color: var(--text-muted);
@@ -65,20 +64,35 @@
     cursor: pointer;
   }
   .small-btn:hover { color: var(--text); border-color: var(--text-muted); }
+  .obsidian-btn {
+    background: #2b2240;
+    color: #c4b5fd;
+    border: 1px solid var(--accent);
+    font-weight: 600;
+  }
+  .obsidian-btn:hover { background: var(--accent); color: #fff; }
 
-  /* Välilehtien sisältö */
   .view { display: none; flex: 1; overflow: hidden; }
   .view.active { display: flex; }
 
   /* 1. MUISTIINPANOT */
   .sidebar {
-    width: 260px;
+    width: 270px;
     background: var(--bg-panel);
     border-right: 1px solid var(--border);
     display: flex;
     flex-direction: column;
     padding: 14px;
     gap: 10px;
+  }
+  .search-input {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 8px 10px;
+    border-radius: 6px;
+    font-size: 0.9rem;
+    outline: none;
   }
   .new-note-btn {
     background: var(--accent);
@@ -99,7 +113,9 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
+    gap: 6px;
   }
+  .note-item span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .note-item:hover { background: var(--bg-card); color: var(--text); }
   .note-item.active { background: var(--bg-card); color: #fff; font-weight: 600; border-left: 3px solid var(--accent); }
   .del-note { color: #ff6b6b; background: none; border: none; cursor: pointer; font-size: 1rem; opacity: 0.6; }
@@ -174,7 +190,7 @@
   .card-text { font-size: 1.35rem; line-height: 1.5; }
   .card-hint { margin-top: 18px; font-size: 0.85rem; color: var(--text-muted); }
 
-  .card-controls { display: flex; gap: 12px; }
+  .card-controls { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
   .ctrl-btn {
     background: var(--bg-card);
     color: var(--text);
@@ -289,7 +305,7 @@
   .node:hover .node-del { display: block; }
 
   @media (max-width: 700px) {
-    .sidebar { width: 140px; padding: 8px; }
+    .sidebar { width: 150px; padding: 8px; }
     .editor-area { padding: 14px; }
   }
 </style>
@@ -304,6 +320,8 @@
     <button class="tab-btn" onclick="switchTab('canvas', this)">Käsitekartta</button>
   </div>
   <div class="backup-actions">
+    <button class="small-btn obsidian-btn" onclick="document.getElementById('obsidian-folder').click()" title="Valitse alkuperäinen Obsidian-kansio">📂 Tuo Obsidian-kansio</button>
+    <input type="file" id="obsidian-folder" style="display:none" webkitdirectory directory multiple onchange="importObsidianFolder(event)">
     <button class="small-btn" onclick="exportData()" title="Lataa varmuuskopio">Vie tiedot</button>
     <button class="small-btn" onclick="document.getElementById('import-file').click()" title="Palauta varmuuskopio">Tuo tiedot</button>
     <input type="file" id="import-file" style="display:none" accept=".json" onchange="importData(event)">
@@ -314,6 +332,7 @@
 <div id="view-notes" class="view active">
   <aside class="sidebar">
     <button class="new-note-btn" onclick="createNote()">+ Uusi aihe</button>
+    <input type="text" id="note-search" class="search-input" placeholder="Etsi muistiinpanoista..." oninput="renderNotes()">
     <ul class="note-list" id="note-list"></ul>
   </aside>
   <main class="editor-area">
@@ -367,16 +386,11 @@
     notes: [
       { id: 1, title: "Etiikka", body: "Moraalifilosofia tutkii oikeaa ja väärää sekä hyvää elämää.\n\n• Velvollisuusetiikka (Immanuel Kant): Kategorinen imperatiivi.\n• Seurausetiikka (Utilitarismi): Suurin mahdollinen onnellisuus mahdollisimman monelle.\n• Hyve-etiikka (Aristoteles): Kultainen keskitie." },
       { id: 2, title: "Logiikka", body: "Päättelyn ja pätevän argumentaation tutkimus.\n\n• Deduktiivinen päättely: Johtopäätös seuraa välttämättömästi premisseistä.\n• Induktiivinen päättely: Yksittäistapauksista yleistyksiin." },
-      { id: 3, title: "Metafysiikka", body: "Todellisuuden perimmäisen luonteen, olemassaolon ja ajan tutkimus." },
-      { id: 4, title: "Elämänfilosofia", body: "Kysymyksiä elämän merkityksestä, vapaudesta ja ihmisen olemassaolosta (eksistentialismi)." },
-      { id: 5, title: "Tieteenfilosofia", body: "Tieteen menetelmät, tieteellinen tieto ja falsifioitavuus (Karl Popper)." },
-      { id: 6, title: "Mielenfilosofia", body: "Tietoisuuden, mielen ja ruumiin suhde (dualismi vs. fysikalismi)." },
-      { id: 7, title: "Kielifilosofia", body: "Kielen, merkityksen ja todellisuuden välinen suhde (Wittgenstein)." }
+      { id: 3, title: "Metafysiikka", body: "Todellisuuden perimmäisen luonteen, olemassaolon ja ajan tutkimus." }
     ],
     cards: [
       { q: "Mikä on Frankfurtin koulukunnan keskeinen suuntaus?", a: "Kriittinen teoria, joka yhdistää yhteiskuntatieteitä ja filosofiaa yhteiskunnan valtarakenteiden arvosteluun." },
-      { q: "Kuka on Jürgen Habermas?", a: "Saksalainen filosofi ja sosiologi (s. 1929), joka tunnetaan kommunikatiivisen toiminnan teoriasta ja julkisuuden tutkimuksesta." },
-      { q: "Mitä tarkoittaa Kantin kategorinen imperatiivi?", a: "Toimi vain sellaisen maksiimin mukaan, jonka voisit samalla toivoa tulevan yleiseksi laiksi." }
+      { q: "Kuka on Jürgen Habermas?", a: "Saksalainen filosofi ja sosiologi (s. 1929), joka tunnetaan kommunikatiivisen toiminnan teoriasta ja julkisuuden tutkimuksesta." }
     ],
     nodes: [
       { id: "n1", x: 80, y: 70, color: "teal", text: "Frankfurtin koulukunta ja kriittinen teoria", img: "" },
@@ -408,16 +422,92 @@
     if (tab === "canvas") drawLines();
   }
 
+  // OBSIDIAN-KANSION TUONTI (.md ja .canvas)
+  async function importObsidianFolder(e) {
+    const files = Array.from(e.target.files);
+    if (files.length === 0) return;
+
+    let importedNotes = 0;
+    let importedCards = 0;
+    let importedNodes = 0;
+
+    for (const file of files) {
+      if (file.webkitRelativePath.includes("/.obsidian/")) continue;
+
+      // Markdown-muistiinpanot (.md)
+      if (file.name.endsWith(".md")) {
+        const text = await file.text();
+        const title = file.name.replace(/\.md$/i, "");
+        const existing = state.notes.find(n => n.title.toLowerCase() === title.toLowerCase());
+        if (existing) {
+          existing.body = text;
+        } else {
+          state.notes.push({ id: Date.now() + Math.random(), title, body: text });
+        }
+        importedNotes++;
+
+        // Poimi flashcardit riveiltä (Kysymys :: Vastaus tai Kysymys >> Vastaus)
+        text.split("\n").forEach(line => {
+          const match = line.match(/^[-*]?\s*(.+?)\s*(?:::|>>)\s*(.+)$/);
+          if (match) {
+            state.cards.push({ q: match[1].trim(), a: match[2].trim() });
+            importedCards++;
+          }
+        });
+      }
+
+      // Obsidian Canvas -tiedostot (.canvas)
+      if (file.name.endsWith(".canvas")) {
+        try {
+          const canvasData = JSON.parse(await file.text());
+          const colors = ["teal", "green", "purple", "amber"];
+          if (Array.isArray(canvasData.nodes)) {
+            canvasData.nodes.forEach((n, idx) => {
+              const label = n.text || n.file || n.url || "Kortti";
+              state.nodes.push({
+                id: n.id || ("obs_" + Date.now() + idx),
+                x: Math.max(20, Math.round((n.x || 100) / 2 + 250)),
+                y: Math.max(20, Math.round((n.y || 100) / 2 + 200)),
+                color: colors[idx % colors.length],
+                text: label.replace(/\.md$/i, ""),
+                img: n.url || ""
+              });
+              importedNodes++;
+            });
+          }
+          if (Array.isArray(canvasData.edges)) {
+            canvasData.edges.forEach(edge => {
+              if (edge.fromNode && edge.toNode) {
+                state.edges.push({ from: edge.fromNode, to: edge.toNode });
+              }
+            });
+          }
+        } catch {}
+      }
+    }
+
+    if (state.notes.length > 0 && !activeNoteId) activeNoteId = state.notes[0].id;
+    saveState();
+    renderNotes();
+    renderCards();
+    renderCanvas();
+    alert(`Tuonti valmis!\n• ${importedNotes} muistiinpanoa\n• ${importedCards} flashcard-korttia\n• ${importedNodes} käsitekarttakorttia`);
+    e.target.value = "";
+  }
+
   function renderNotes() {
     const list = document.getElementById("note-list");
+    const query = (document.getElementById("note-search")?.value || "").toLowerCase();
     list.innerHTML = "";
-    state.notes.forEach(n => {
-      const li = document.createElement("li");
-      li.className = "note-item" + (n.id === activeNoteId ? " active" : "");
-      li.innerHTML = `<span>${n.title || "Nimetön"}</span><button class="del-note" onclick="deleteNote(event, ${n.id})">✕</button>`;
-      li.onclick = () => selectNote(n.id);
-      list.appendChild(li);
-    });
+    state.notes
+      .filter(n => n.title.toLowerCase().includes(query) || n.body.toLowerCase().includes(query))
+      .forEach(n => {
+        const li = document.createElement("li");
+        li.className = "note-item" + (n.id === activeNoteId ? " active" : "");
+        li.innerHTML = `<span>${n.title || "Nimetön"}</span><button class="del-note" onclick="deleteNote(event, ${n.id})">✕</button>`;
+        li.onclick = () => selectNote(n.id);
+        list.appendChild(li);
+      });
     const current = state.notes.find(n => n.id === activeNoteId);
     document.getElementById("note-title").value = current ? current.title : "";
     document.getElementById("note-body").value = current ? current.body : "";
