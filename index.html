@@ -13,7 +13,8 @@
   * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
   body { background: var(--bg-main); color: var(--text); height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
   header { background: var(--bg-panel); border-bottom: 1px solid var(--border); padding: 10px 18px; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; z-index: 30; }
-  .brand { font-weight: 700; font-size: 1.15rem; }
+  .brand { font-weight: 700; font-size: 1.15rem; display: flex; align-items: center; gap: 10px; }
+  .sync-badge { font-size: 0.75rem; font-weight: 500; color: #a78bfa; background: #262136; padding: 3px 8px; border-radius: 99px; }
   .tabs { display: flex; gap: 8px; }
   .tab-btn { background: var(--bg-card); color: var(--text-muted); border: 1px solid var(--border); padding: 8px 16px; border-radius: 8px; cursor: pointer; font-weight: 600; }
   .tab-btn:hover { color: var(--text); border-color: var(--accent); }
@@ -109,7 +110,7 @@
 <body>
 
 <header>
-  <div class="brand">🧠 Filosofia</div>
+  <div class="brand">🧠 Filosofia <span class="sync-badge" id="sync-status">Ladataan...</span></div>
   <div class="tabs">
     <button type="button" class="tab-btn active" id="tab-notes" onclick="switchTab('notes', this)">Muistiinpanot</button>
     <button type="button" class="tab-btn" id="tab-cards" onclick="switchTab('cards', this)">Kertaa (<span id="card-count-badge">0</span>)</button>
@@ -118,7 +119,7 @@
   <div class="backup-actions">
     <button type="button" class="small-btn obsidian-btn" id="btn-folder" onclick="openFolderPicker()">📂 Tuo Obsidian-kansio</button>
     <input type="file" id="obsidian-folder" style="display:none" webkitdirectory directory multiple onchange="importObsidianFiles(event)">
-    <button type="button" class="small-btn" onclick="exportDataSplit()">Vie tiedot (osissa)</button>
+    <button type="button" class="small-btn" onclick="exportDataSplit()">Vie tiedot (2 Mt osat)</button>
     <button type="button" class="small-btn" onclick="document.getElementById('import-file').click()">Tuo tiedot</button>
     <input type="file" id="import-file" style="display:none" accept=".json" multiple onchange="importData(event)">
   </div>
@@ -394,7 +395,7 @@
         if (relPath.includes("/.obsidian/")) continue;
         if (/\.(png|jpe?g|gif|webp|svg|bmp|avif)$/i.test(file.name)) {
           state.imagePaths[file.name.toLowerCase()] = relPath;
-          if (file.size < 6291456) {
+          if (file.size < 4194304) {
             const dataUrl = await fileToDataUrl(file);
             if (dataUrl) {
               state.images[file.name.toLowerCase()] = dataUrl;
@@ -889,19 +890,22 @@
     a.click();
   }
 
-  // PILKKOO VIENTITIEDOSTOT ALLE 8 Mt:N OSIIN (filosofia-osa-1.json, filosofia-osa-2.json ...)
   function exportDataSplit() {
-    const MAX_BYTES = 8 * 1024 * 1024;
+    const MAX_BYTES = 2 * 1024 * 1024;
     const chunks = [];
     let currentChunk = { notes: [], cards: state.cards, canvases: {}, imagePaths: state.imagePaths || {} };
 
     for (const note of state.notes) {
-      const testStr = JSON.stringify(note);
-      if (JSON.stringify(currentChunk).length + testStr.length > MAX_BYTES && currentChunk.notes.length > 0) {
+      const safeNote = {
+        ...note,
+        body: (note.body || "").length > 500000 ? note.body.slice(0, 500000) + "\n\n[Teksti katkaistu suuren koon vuoksi]" : (note.body || "")
+      };
+      const testLen = JSON.stringify(safeNote).length;
+      if (JSON.stringify(currentChunk).length + testLen > MAX_BYTES && (currentChunk.notes.length > 0 || Object.keys(currentChunk.canvases).length > 0)) {
         chunks.push(currentChunk);
         currentChunk = { notes: [], cards: [], canvases: {}, imagePaths: {} };
       }
-      currentChunk.notes.push(note);
+      currentChunk.notes.push(safeNote);
     }
 
     for (const [k, v] of Object.entries(state.canvases || {})) {
@@ -910,8 +914,8 @@
         edges: v.edges || [],
         nodes: (v.nodes || []).map(n => ({ ...n, img: "" }))
       };
-      const testStr = JSON.stringify(cleanCanvas);
-      if (JSON.stringify(currentChunk).length + testStr.length > MAX_BYTES && (currentChunk.notes.length > 0 || Object.keys(currentChunk.canvases).length > 0)) {
+      const testLen = JSON.stringify(cleanCanvas).length;
+      if (JSON.stringify(currentChunk).length + testLen > MAX_BYTES && (currentChunk.notes.length > 0 || Object.keys(currentChunk.canvases).length > 0)) {
         chunks.push(currentChunk);
         currentChunk = { notes: [], cards: [], canvases: {}, imagePaths: {} };
       }
@@ -925,9 +929,9 @@
     chunks.forEach((chunk, i) => {
       setTimeout(() => {
         downloadBlob(chunk, "filosofia-osa-" + (i + 1) + ".json");
-      }, i * 400);
+      }, i * 500);
     });
-    alert("Ladattiin " + chunks.length + " kevyttä tiedostoa (filosofia-osa-1.json ...). Raahaa ne kaikki GitHubiin!");
+    alert("Ladattiin " + chunks.length + " tiedostoa (filosofia-osa-1.json ...). Lataa ne GitHubiin!");
   }
 
   function mergeLoadedChunk(parsed) {
@@ -977,32 +981,47 @@
     });
   }
 
-  // LATAA KAIKKI filosofia-osa-1.json, filosofia-osa-2.json ... AUTOMAATTISESTI GITHUBISTA
-  async function loadPublicDataIfAvailable() {
-    const isDefaultOnly = state.notes.length <= 1 && (!state.notes[0] || state.notes[0].folderPath === "Esimerkki");
-    if (!isDefaultOnly) return;
+  // LATAA GITHUBISTA AINA AUTOMAATTISESTI ILMAN VÄLIMUISTIESTÄ
+  async function loadPublicDataAlways() {
+    const statusEl = document.getElementById("sync-status");
+    let loadedParts = 0;
 
-    let loadedAny = false;
-    for (let i = 1; i <= 30; i++) {
+    // Kokeillaan myös yksittäistä filosofia-muistiinpanot.json jos sellainen on
+    try {
+      const singleRes = await fetch("filosofia-muistiinpanot.json?t=" + Date.now());
+      if (singleRes.ok) {
+        mergeLoadedChunk(await singleRes.json());
+        loadedParts++;
+      }
+    } catch (e) {}
+
+    for (let i = 1; i <= 50; i++) {
       try {
         const res = await fetch("filosofia-osa-" + i + ".json?t=" + Date.now());
         if (!res.ok) break;
         const chunk = await res.json();
         mergeLoadedChunk(chunk);
-        loadedAny = true;
+        loadedParts++;
       } catch (e) {
         break;
       }
     }
-    if (loadedAny) {
-      saveState(); renderTree(); renderCards(); renderCanvas();
+
+    if (loadedParts > 0) {
+      saveState();
+      renderTree();
+      renderCards();
+      renderCanvas();
+      statusEl.textContent = "✓ Valmis (" + state.notes.length + " aihetta)";
+    } else {
+      statusEl.textContent = state.notes.length > 1 ? "Paikallinen" : "Odottaa tiedostoja";
     }
   }
 
   renderTree();
   renderCards();
   renderCanvas();
-  loadPublicDataIfAvailable();
+  loadPublicDataAlways();
 </script>
 </body>
 </html>
