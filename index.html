@@ -320,8 +320,10 @@
     <button class="tab-btn" onclick="switchTab('canvas', this)">Käsitekartta</button>
   </div>
   <div class="backup-actions">
-    <button class="small-btn obsidian-btn" onclick="document.getElementById('obsidian-folder').click()" title="Valitse alkuperäinen Obsidian-kansio">📂 Tuo Obsidian-kansio</button>
-    <input type="file" id="obsidian-folder" style="display:none" webkitdirectory directory multiple onchange="importObsidianFolder(event)">
+    <button class="small-btn obsidian-btn" id="btn-folder" onclick="document.getElementById('obsidian-folder').click()" title="Valitse Obsidian-kansio">📂 Tuo kansio</button>
+    <input type="file" id="obsidian-folder" style="display:none" webkitdirectory directory multiple onchange="importObsidianFiles(event)">
+    <button class="small-btn obsidian-btn" id="btn-files" onclick="document.getElementById('obsidian-files').click()" title="Valitse yksittäisiä .md tai .canvas tiedostoja">📄 Valitse tiedostoja</button>
+    <input type="file" id="obsidian-files" style="display:none" accept=".md,.canvas,.txt" multiple onchange="importObsidianFiles(event)">
     <button class="small-btn" onclick="exportData()" title="Lataa varmuuskopio">Vie tiedot</button>
     <button class="small-btn" onclick="document.getElementById('import-file').click()" title="Palauta varmuuskopio">Tuo tiedot</button>
     <input type="file" id="import-file" style="display:none" accept=".json" onchange="importData(event)">
@@ -403,15 +405,32 @@
     ]
   };
 
-  let state = JSON.parse(localStorage.getItem("filosofia_app_v1")) || defaultData;
+  let state = defaultData;
+  try {
+    const saved = localStorage.getItem("filosofia_app_v1");
+    if (saved) state = JSON.parse(saved);
+  } catch (err) {
+    console.warn("Muistin luku epäonnistui:", err);
+  }
+
   let activeNoteId = state.notes[0]?.id || null;
   let cardIndex = 0;
   let isFlipped = false;
   let connectMode = false;
   let connectFromId = null;
+  let storageFullWarned = false;
 
   function saveState() {
-    localStorage.setItem("filosofia_app_v1", JSON.stringify(state));
+    try {
+      localStorage.setItem("filosofia_app_v1", JSON.stringify(state));
+      return true;
+    } catch (err) {
+      if (!storageFullWarned) {
+        storageFullWarned = true;
+        alert("Huom: Selaimen sisäinen muisti (5 Mt) täyttyi, koska muistiinpanoja on paljon.\n\nKaikki tiedot näkyvät nyt sivulla, mutta paina yläkulmasta 'Vie tiedot' tallentaaksesi ne varmuuskopiotiedostoksi tietokoneellesi!");
+      }
+      return false;
+    }
   }
 
   function switchTab(tab, btn) {
@@ -422,77 +441,100 @@
     if (tab === "canvas") drawLines();
   }
 
-  // OBSIDIAN-KANSION TUONTI (.md ja .canvas)
-  async function importObsidianFolder(e) {
-    const files = Array.from(e.target.files);
+  // OBSIDIAN-TIEDOSTOJEN JA KANSION TUONTI
+  async function importObsidianFiles(e) {
+    const files = Array.from(e.target.files || []);
     if (files.length === 0) return;
+
+    const btnFolder = document.getElementById("btn-folder");
+    const origLabel = btnFolder.textContent;
+    btnFolder.textContent = "⏳ Ladataan...";
 
     let importedNotes = 0;
     let importedCards = 0;
     let importedNodes = 0;
 
-    for (const file of files) {
-      if (file.webkitRelativePath.includes("/.obsidian/")) continue;
+    try {
+      for (const file of files) {
+        const path = file.webkitRelativePath || file.name;
+        if (path.includes("/.obsidian/") || path.includes("\\.obsidian\\")) continue;
 
-      // Markdown-muistiinpanot (.md)
-      if (file.name.endsWith(".md")) {
-        const text = await file.text();
-        const title = file.name.replace(/\.md$/i, "");
-        const existing = state.notes.find(n => n.title.toLowerCase() === title.toLowerCase());
-        if (existing) {
-          existing.body = text;
-        } else {
-          state.notes.push({ id: Date.now() + Math.random(), title, body: text });
+        const lowerName = file.name.toLowerCase();
+
+        // Markdown- ja tekstimuistiinpanot (.md, .txt)
+        if (lowerName.endsWith(".md") || lowerName.endsWith(".txt")) {
+          const text = await file.text();
+          const title = file.name.replace(/\.(md|txt)$/i, "");
+          const existing = state.notes.find(n => n.title.toLowerCase() === title.toLowerCase());
+          if (existing) {
+            existing.body = text;
+          } else {
+            state.notes.push({ id: Date.now() + Math.random(), title, body: text });
+          }
+          importedNotes++;
+
+          // Poimi flashcardit riveiltä (Kysymys :: Vastaus tai Kysymys >> Vastaus)
+          text.split("\n").forEach(line => {
+            const match = line.match(/^[-*]?\s*(.+?)\s*(?:::|>>)\s*(.+)$/);
+            if (match) {
+              state.cards.push({ q: match[1].trim(), a: match[2].trim() });
+              importedCards++;
+            }
+          });
         }
-        importedNotes++;
 
-        // Poimi flashcardit riveiltä (Kysymys :: Vastaus tai Kysymys >> Vastaus)
-        text.split("\n").forEach(line => {
-          const match = line.match(/^[-*]?\s*(.+?)\s*(?:::|>>)\s*(.+)$/);
-          if (match) {
-            state.cards.push({ q: match[1].trim(), a: match[2].trim() });
-            importedCards++;
-          }
-        });
-      }
-
-      // Obsidian Canvas -tiedostot (.canvas)
-      if (file.name.endsWith(".canvas")) {
-        try {
-          const canvasData = JSON.parse(await file.text());
-          const colors = ["teal", "green", "purple", "amber"];
-          if (Array.isArray(canvasData.nodes)) {
-            canvasData.nodes.forEach((n, idx) => {
-              const label = n.text || n.file || n.url || "Kortti";
-              state.nodes.push({
-                id: n.id || ("obs_" + Date.now() + idx),
-                x: Math.max(20, Math.round((n.x || 100) / 2 + 250)),
-                y: Math.max(20, Math.round((n.y || 100) / 2 + 200)),
-                color: colors[idx % colors.length],
-                text: label.replace(/\.md$/i, ""),
-                img: n.url || ""
+        // Obsidian Canvas -tiedostot (.canvas)
+        if (lowerName.endsWith(".canvas")) {
+          try {
+            const canvasData = JSON.parse(await file.text());
+            const colors = ["teal", "green", "purple", "amber"];
+            if (Array.isArray(canvasData.nodes)) {
+              canvasData.nodes.forEach((n, idx) => {
+                const label = n.text || n.file || n.url || "Kortti";
+                state.nodes.push({
+                  id: n.id || ("obs_" + Date.now() + "_" + idx),
+                  x: Math.max(20, Math.round((n.x || 100) / 2 + 250)),
+                  y: Math.max(20, Math.round((n.y || 100) / 2 + 200)),
+                  color: colors[idx % colors.length],
+                  text: String(label).replace(/\.md$/i, ""),
+                  img: n.url || ""
+                });
+                importedNodes++;
               });
-              importedNodes++;
-            });
+            }
+            if (Array.isArray(canvasData.edges)) {
+              canvasData.edges.forEach(edge => {
+                if (edge.fromNode && edge.toNode) {
+                  state.edges.push({ from: edge.fromNode, to: edge.toNode });
+                }
+              });
+            }
+          } catch (canvasErr) {
+            console.warn("Canvas-tiedoston luku epäonnistui:", file.name, canvasErr);
           }
-          if (Array.isArray(canvasData.edges)) {
-            canvasData.edges.forEach(edge => {
-              if (edge.fromNode && edge.toNode) {
-                state.edges.push({ from: edge.fromNode, to: edge.toNode });
-              }
-            });
-          }
-        } catch {}
+        }
       }
-    }
 
-    if (state.notes.length > 0 && !activeNoteId) activeNoteId = state.notes[0].id;
-    saveState();
-    renderNotes();
-    renderCards();
-    renderCanvas();
-    alert(`Tuonti valmis!\n• ${importedNotes} muistiinpanoa\n• ${importedCards} flashcard-korttia\n• ${importedNodes} käsitekarttakorttia`);
-    e.target.value = "";
+      if (state.notes.length > 0 && !activeNoteId) {
+        activeNoteId = state.notes[0].id;
+      }
+
+      renderNotes();
+      renderCards();
+      renderCanvas();
+      saveState();
+
+      if (importedNotes === 0 && importedCards === 0 && importedNodes === 0) {
+        alert(`Valituista ${files.length} tiedostosta ei löytynyt .md- tai .canvas-tiedostoja.\n\nVarmista, että valitsit kansion, jonka sisällä on muistiinpanotiedostoja (päätteellä .md).`);
+      } else {
+        alert(`Tuonti valmis!\n• ${importedNotes} muistiinpanoa\n• ${importedCards} flashcard-korttia\n• ${importedNodes} käsitekarttakorttia`);
+      }
+    } catch (err) {
+      alert("Tuonnissa tapahtui virhe: " + err.message);
+    } finally {
+      btnFolder.textContent = origLabel;
+      e.target.value = "";
+    }
   }
 
   function renderNotes() {
