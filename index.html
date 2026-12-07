@@ -247,6 +247,12 @@
   .card-divider { width: 80%; border: none; border-top: 1px solid var(--border); margin: 18px 0; }
   .card-answer-text { font-size: 1.25rem; line-height: 1.55; color: #d8b4fe; white-space: pre-wrap; }
   .card-hint { margin-top: 18px; font-size: 0.85rem; color: var(--text-muted); }
+  .toast-feedback {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: #c4b5fd;
+    min-height: 20px;
+  }
 
   .sm2-buttons {
     display: flex;
@@ -272,7 +278,8 @@
     transition: transform 0.1s, filter 0.15s;
     color: #fff;
   }
-  .sm2-btn:hover { filter: brightness(1.12); transform: translateY(-1px); }
+  .sm2-btn:hover { filter: brightness(1.15); transform: translateY(-1px); }
+  .sm2-btn:active { transform: scale(0.97); }
   .sm2-btn small { font-size: 0.75rem; font-weight: 500; opacity: 0.9; }
 
   .btn-again { background: #7f1d1d; border-color: #ef4444; }
@@ -496,15 +503,17 @@
   <div class="anki-stats-bar">
     <div class="anki-counts">
       <span class="stat-new" title="Uudet kortit">Uudet: <span id="stat-new-count">0</span></span>
-      <span class="stat-learn" title="Uudelleen kerrattavat">Oppimassa: <span id="stat-learn-count">0</span></span>
+      <span class="stat-learn" title="Uudelleen / Vaikea -jonossa">Oppimassa: <span id="stat-learn-count">0</span></span>
       <span class="stat-due" title="Tänään erääntyvät">Kerrattavat: <span id="stat-due-count">0</span></span>
-      <span class="stat-learned" title="Kerratut ja opitut kortit">Opittu: <span id="stat-learned-count">0</span></span>
+      <span class="stat-learned" title="Hyvä / Helppo -opitut kortit">Opittu: <span id="stat-learned-count">0</span></span>
     </div>
     <div style="display:flex; gap:6px;">
       <button class="ctrl-btn active-filter" id="mode-due-btn" onclick="setStudyMode('due')">SM-2 Jono</button>
       <button class="ctrl-btn" id="mode-all-btn" onclick="setStudyMode('all')">Selaa kaikkia (<span id="stat-total-count">0</span>)</button>
     </div>
   </div>
+
+  <div class="toast-feedback" id="sm2-toast"></div>
 
   <div class="card-stage" onclick="flipCard()">
     <span class="card-badge" id="card-side-label">KYSYMYS</span>
@@ -520,19 +529,19 @@
   </div>
 
   <div id="sm2-rating-wrap" class="sm2-buttons" style="display:none">
-    <button class="sm2-btn btn-again" onclick="rateCardSM2(1)">
+    <button type="button" class="sm2-btn btn-again" onclick="rateCardSM2(1)">
       <span>Uudelleen</span>
-      <small id="lbl-again">&lt; 1 min</small>
+      <small id="lbl-again">Takaisin jonoon</small>
     </button>
-    <button class="sm2-btn btn-hard" onclick="rateCardSM2(2)">
+    <button type="button" class="sm2-btn btn-hard" onclick="rateCardSM2(2)">
       <span>Vaikea</span>
-      <small id="lbl-hard">12 t</small>
+      <small id="lbl-hard">Kertaa pian</small>
     </button>
-    <button class="sm2-btn btn-good" onclick="rateCardSM2(3)">
+    <button type="button" class="sm2-btn btn-good" onclick="rateCardSM2(3)">
       <span>Hyvä</span>
       <small id="lbl-good">1 pv</small>
     </button>
-    <button class="sm2-btn btn-easy" onclick="rateCardSM2(4)">
+    <button type="button" class="sm2-btn btn-easy" onclick="rateCardSM2(4)">
       <span>Helppo</span>
       <small id="lbl-easy">4 pv</small>
     </button>
@@ -586,7 +595,6 @@
 
 <script>
   const DAY_MS = 24 * 60 * 60 * 1000;
-  const MIN_MS = 60 * 1000;
 
   try {
     localStorage.removeItem("filosofia_app_v1");
@@ -634,6 +642,7 @@
   let studyMode = "due";
   let browseIndex = 0;
   let isFlipped = false;
+  let toastTimer = null;
 
   let connectMode = false;
   let connectFromId = null;
@@ -646,9 +655,17 @@
     } catch (err) {
       if (!storageWarned) {
         storageWarned = true;
-        alert("Huom: Kuvat ja muistiinpanot ylittivät selaimen 5 Mt pikamuistin.\n\nKaikki näkyy sivulla normaalisti, mutta paina 'Vie tiedot' tallentaaksesi paketin tiedostoksi!");
+        console.warn("LocalStorage täynnä:", err);
       }
     }
+  }
+
+  function showToast(msg) {
+    const el = document.getElementById("sm2-toast");
+    if (!el) return;
+    el.textContent = msg;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { el.textContent = ""; }, 2600);
   }
 
   function switchTab(tab, btn) {
@@ -756,7 +773,6 @@
 
           text.split("\n").forEach(line => {
             const trimmed = line.trim();
-            // Ohitetaan JavaScript/HTML-koodirivit
             if (/^(const|let|var|function|return|if|else|<)/i.test(trimmed)) return;
             const match = trimmed.match(/^[-*]?\s*(.+?)\s*(?:::|>>)\s*(.+)$/);
             if (match) {
@@ -1051,36 +1067,36 @@
     renderTree();
   }
 
+  // ==========================================
   // SM-2 ANKI ALGORITMI & FLASHCARDIT
+  // ==========================================
   function calcSM2Next(card, quality) {
+    // 1 = Uudelleen (punainen), 2 = Vaikea (oranssi), 3 = Hyvä (vihreä), 4 = Helppo (sininen)
     let reps = card.reps || 0;
     let interval = card.interval || 0;
     let ease = card.ease || 2.5;
-    let nextDueMs = 0;
+    let nextDue = 0;
     let label = "";
     let status = "review";
 
     if (quality === 1) {
+      // Punainen: Uudelleen -> jää tämän päivän oppimisjonoon (due = nyt) ja siirtyy jonon hännille
       reps = 0;
       interval = 0;
       ease = Math.max(1.3, ease - 0.2);
-      nextDueMs = 1 * MIN_MS;
-      label = "< 1 min";
+      nextDue = Date.now();
+      label = "Uudelleen";
       status = "learning";
     } else if (quality === 2) {
+      // Oranssi: Vaikea -> pienempi kerroin, jää tänään oppimisjonoon kerrattavaksi
+      reps = 0;
+      interval = 0.5;
       ease = Math.max(1.3, ease - 0.15);
-      if (reps === 0) {
-        interval = 0.5;
-        nextDueMs = 12 * 60 * MIN_MS;
-        label = "12 t";
-        status = "learning";
-      } else {
-        interval = Math.max(1, Math.round(interval * 1.2 * 10) / 10);
-        nextDueMs = interval * DAY_MS;
-        label = formatIntervalDays(interval);
-      }
-      reps += 1;
+      nextDue = Date.now();
+      label = "Kertaa pian";
+      status = "learning";
     } else if (quality === 3) {
+      // Vihreä: Hyvä -> opittu! Siirtyy huomiseen / pidemmälle
       if (reps === 0) {
         interval = 1;
       } else if (reps === 1) {
@@ -1089,9 +1105,11 @@
         interval = Math.round(interval * ease);
       }
       reps += 1;
-      nextDueMs = interval * DAY_MS;
+      nextDue = Date.now() + interval * DAY_MS;
       label = formatIntervalDays(interval);
+      status = "review";
     } else if (quality === 4) {
+      // Sininen: Helppo -> opittu! Pidempi tauko
       ease = ease + 0.15;
       if (reps === 0) {
         interval = 4;
@@ -1101,11 +1119,12 @@
         interval = Math.round(interval * ease * 1.3);
       }
       reps += 1;
-      nextDueMs = interval * DAY_MS;
+      nextDue = Date.now() + interval * DAY_MS;
       label = formatIntervalDays(interval);
+      status = "review";
     }
 
-    return { reps, interval, ease, due: Date.now() + nextDueMs, label, status };
+    return { reps, interval, ease, due: nextDue, label, status };
   }
 
   function formatIntervalDays(days) {
@@ -1116,7 +1135,7 @@
   }
 
   function getDueQueue() {
-    const now = Date.now();
+    const now = Date.now() + 2000;
     return state.cards
       .filter(c => (c.due || 0) <= now)
       .sort((a, b) => (a.due || 0) - (b.due || 0));
@@ -1136,7 +1155,7 @@
   }
 
   function renderCards() {
-    const now = Date.now();
+    const now = Date.now() + 2000;
     const newCount = state.cards.filter(c => c.status === "new" && c.reps === 0).length;
     const learnCount = state.cards.filter(c => c.status === "learning" && (c.due || 0) <= now).length;
     const dueCount = state.cards.filter(c => c.status === "review" && (c.due || 0) <= now).length;
@@ -1179,7 +1198,10 @@
     if (browseIndex < 0) browseIndex = queue.length - 1;
 
     const c = queue[browseIndex];
-    const statusTag = c.reps === 0 ? "UUSI KORTTI" : `OPITTU (${c.reps}×) • KERROIN ${c.ease.toFixed(2)}`;
+    let statusTag = "UUSI KORTTI";
+    if (c.status === "learning") statusTag = "OPPIMASSA (KERRATAAN UUDELLEEN)";
+    else if (c.reps > 0) statusTag = `OPITTU (${c.reps}×) • KERROIN ${c.ease.toFixed(2)}`;
+
     label.textContent = statusTag;
     counter.textContent = studyMode === "due" ? `Jäljellä: ${queue.length} • Opittu: ${learnedCount}` : `${browseIndex + 1} / ${queue.length}`;
     display.textContent = c.q;
@@ -1192,8 +1214,8 @@
       showBtnWrap.style.display = "none";
       sm2Wrap.style.display = "flex";
 
-      document.getElementById("lbl-again").textContent = calcSM2Next(c, 1).label;
-      document.getElementById("lbl-hard").textContent  = calcSM2Next(c, 2).label;
+      document.getElementById("lbl-again").textContent = "Jonon hännille";
+      document.getElementById("lbl-hard").textContent  = "Kertaa pian";
       document.getElementById("lbl-good").textContent  = calcSM2Next(c, 3).label;
       document.getElementById("lbl-easy").textContent  = calcSM2Next(c, 4).label;
     } else {
@@ -1217,11 +1239,26 @@
     if (!queue.length) return;
     const card = queue[browseIndex];
     const updated = calcSM2Next(card, quality);
+
     card.reps = updated.reps;
     card.interval = updated.interval;
     card.ease = updated.ease;
     card.due = updated.due;
     card.status = updated.status;
+
+    // Siirretään kortti taulukon loppuun, jotta seuraava kortti tulee heti esiin
+    if (quality === 1 || quality === 2) {
+      state.cards = state.cards.filter(c => c !== card);
+      state.cards.push(card);
+    }
+
+    const labels = {
+      1: "🔴 Merkitty: Uudelleen (siirretty oppimisjonoon)",
+      2: "🟠 Merkitty: Vaikea (siirretty oppimisjonoon)",
+      3: `🟢 Merkitty: Hyvä (seuraava kertaus: ${updated.label})`,
+      4: `🔵 Merkitty: Helppo (seuraava kertaus: ${updated.label})`
+    };
+    showToast(labels[quality] || "");
 
     isFlipped = false;
     if (studyMode === "all") browseIndex++;
@@ -1234,7 +1271,10 @@
     if (studyMode === "due") {
       const queue = getDueQueue();
       if (queue.length > 1) {
-        queue[0].due = Date.now() + 5000;
+        const first = queue[0];
+        first.due = Date.now();
+        state.cards = state.cards.filter(c => c !== first);
+        state.cards.push(first);
       }
     } else {
       browseIndex++;
