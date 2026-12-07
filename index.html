@@ -119,7 +119,7 @@
   <div class="backup-actions">
     <button type="button" class="small-btn obsidian-btn" id="btn-folder" onclick="openFolderPicker()">📂 Tuo Obsidian-kansio</button>
     <input type="file" id="obsidian-folder" style="display:none" webkitdirectory directory multiple onchange="importObsidianFiles(event)">
-    <button type="button" class="small-btn" onclick="exportDataSplit()">Vie tiedot (2 Mt osat)</button>
+    <button type="button" class="small-btn" onclick="exportDataSplit()">Vie tiedot (2 Mt osat + kuvat)</button>
     <button type="button" class="small-btn" onclick="document.getElementById('import-file').click()">Tuo tiedot</button>
     <input type="file" id="import-file" style="display:none" accept=".json" multiple onchange="importData(event)">
   </div>
@@ -281,6 +281,7 @@
     const key = baseName.toLowerCase();
     const list = [];
     if (state.images && state.images[key]) list.push(state.images[key]);
+    if (state.images && state.images[raw.toLowerCase()]) list.push(state.images[raw.toLowerCase()]);
     if (state.imagePaths && state.imagePaths[key]) {
       const p = state.imagePaths[key];
       list.push(encodeRepoPath(p));
@@ -364,12 +365,46 @@
     }
   }
 
-  function fileToDataUrl(file) {
+  // PAKKAA KUVAN KEVYEKSI VERKKOKUVAKSI (MAX 850PX LEVEÄ, JPEG 0.65)
+  function compressImageToDataUrl(file) {
     return new Promise((resolve) => {
-      const reader = new FileReader();
-      reader.onload = () => resolve(reader.result);
-      reader.onerror = () => resolve("");
-      reader.readAsDataURL(file);
+      if (/\.svg$/i.test(file.name)) {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result || "");
+        reader.onerror = () => resolve("");
+        reader.readAsDataURL(file);
+        return;
+      }
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        try {
+          const MAX_W = 850;
+          let w = img.width || 1;
+          let h = img.height || 1;
+          if (w > MAX_W) {
+            h = Math.round(h * (MAX_W / w));
+            w = MAX_W;
+          }
+          const canvas = document.createElement("canvas");
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext("2d");
+          ctx.fillStyle = "#1a1a1e";
+          ctx.fillRect(0, 0, w, h);
+          ctx.drawImage(img, 0, 0, w, h);
+          URL.revokeObjectURL(url);
+          resolve(canvas.toDataURL("image/jpeg", 0.65));
+        } catch (err) {
+          URL.revokeObjectURL(url);
+          resolve("");
+        }
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(url);
+        resolve("");
+      };
+      img.src = url;
     });
   }
 
@@ -385,29 +420,31 @@
     const files = Array.from(fileList);
     const btnFolder = document.getElementById("btn-folder");
     const origLabel = btnFolder.textContent;
-    btnFolder.textContent = "⏳ Tuodaan...";
-    let importedNotes = 0, importedCards = 0, importedCanvases = 0;
+    btnFolder.textContent = "⏳ Pakataan kuvia & tuodaan...";
+    let importedNotes = 0, importedCards = 0, importedCanvases = 0, importedImgs = 0;
 
     try {
       if (!state.imagePaths) state.imagePaths = {};
+      if (!state.images) state.images = {};
+
       for (const file of files) {
         const relPath = (file.webkitRelativePath || file.name).replace(/\\/g, "/");
         if (relPath.includes("/.obsidian/")) continue;
         if (/\.(png|jpe?g|gif|webp|svg|bmp|avif)$/i.test(file.name)) {
           state.imagePaths[file.name.toLowerCase()] = relPath;
-          if (file.size < 4194304) {
-            const dataUrl = await fileToDataUrl(file);
-            if (dataUrl) {
-              state.images[file.name.toLowerCase()] = dataUrl;
-              state.images[relPath.toLowerCase()] = dataUrl;
-            }
+          const compressed = await compressImageToDataUrl(file);
+          if (compressed && compressed.length < 350000) {
+            state.images[file.name.toLowerCase()] = compressed;
+            importedImgs++;
           }
         }
       }
+
       if (state.notes.length === 1 && state.notes[0].folderPath === "Esimerkki") {
         state.notes = [];
         state.canvases = {};
       }
+
       for (const file of files) {
         const relPath = (file.webkitRelativePath || file.name).replace(/\\/g, "/");
         if (relPath.includes("/.obsidian/")) continue;
@@ -478,7 +515,7 @@
       }
       if (state.notes.length > 0 && !state.notes.some(n => n.id === activeNoteId)) activeNoteId = state.notes[0].id;
       saveState(); renderTree(); renderCards(); renderCanvas();
-      alert("Tuonti valmis: " + importedNotes + " muistiinpanoa, " + importedCanvases + " karttaa, " + importedCards + " korttia.");
+      alert("Tuonti valmis: " + importedNotes + " muistiinpanoa, " + importedImgs + " pakattua kuvaa, " + importedCanvases + " karttaa, " + importedCards + " korttia.");
     } finally {
       btnFolder.textContent = origLabel;
     }
@@ -890,20 +927,21 @@
     a.click();
   }
 
+  // PILKKOO TEKSTIT, KARTAT JA PAKATUT KUVAT ALLE 1.8 Mt:N OSIIN
   function exportDataSplit() {
-    const MAX_BYTES = 2 * 1024 * 1024;
+    const MAX_BYTES = 1800000;
     const chunks = [];
-    let currentChunk = { notes: [], cards: state.cards, canvases: {}, imagePaths: state.imagePaths || {} };
+    let currentChunk = { notes: [], cards: state.cards, canvases: {}, images: {}, imagePaths: state.imagePaths || {} };
 
     for (const note of state.notes) {
       const safeNote = {
         ...note,
-        body: (note.body || "").length > 500000 ? note.body.slice(0, 500000) + "\n\n[Teksti katkaistu suuren koon vuoksi]" : (note.body || "")
+        body: (note.body || "").length > 500000 ? note.body.slice(0, 500000) + "\n\n[Teksti katkaistu]" : (note.body || "")
       };
       const testLen = JSON.stringify(safeNote).length;
       if (JSON.stringify(currentChunk).length + testLen > MAX_BYTES && (currentChunk.notes.length > 0 || Object.keys(currentChunk.canvases).length > 0)) {
         chunks.push(currentChunk);
-        currentChunk = { notes: [], cards: [], canvases: {}, imagePaths: {} };
+        currentChunk = { notes: [], cards: [], canvases: {}, images: {}, imagePaths: {} };
       }
       currentChunk.notes.push(safeNote);
     }
@@ -917,12 +955,22 @@
       const testLen = JSON.stringify(cleanCanvas).length;
       if (JSON.stringify(currentChunk).length + testLen > MAX_BYTES && (currentChunk.notes.length > 0 || Object.keys(currentChunk.canvases).length > 0)) {
         chunks.push(currentChunk);
-        currentChunk = { notes: [], cards: [], canvases: {}, imagePaths: {} };
+        currentChunk = { notes: [], cards: [], canvases: {}, images: {}, imagePaths: {} };
       }
       currentChunk.canvases[k] = cleanCanvas;
     }
 
-    if (currentChunk.notes.length > 0 || Object.keys(currentChunk.canvases).length > 0 || currentChunk.cards.length > 0) {
+    for (const [imgKey, dataUrl] of Object.entries(state.images || {})) {
+      if (!dataUrl || typeof dataUrl !== "string") continue;
+      const testLen = imgKey.length + dataUrl.length + 10;
+      if (JSON.stringify(currentChunk).length + testLen > MAX_BYTES && (currentChunk.notes.length > 0 || Object.keys(currentChunk.canvases).length > 0 || Object.keys(currentChunk.images).length > 0)) {
+        chunks.push(currentChunk);
+        currentChunk = { notes: [], cards: [], canvases: {}, images: {}, imagePaths: {} };
+      }
+      currentChunk.images[imgKey] = dataUrl;
+    }
+
+    if (currentChunk.notes.length > 0 || Object.keys(currentChunk.canvases).length > 0 || currentChunk.cards.length > 0 || Object.keys(currentChunk.images).length > 0) {
       chunks.push(currentChunk);
     }
 
@@ -931,7 +979,7 @@
         downloadBlob(chunk, "filosofia-osa-" + (i + 1) + ".json");
       }, i * 500);
     });
-    alert("Ladattiin " + chunks.length + " tiedostoa (filosofia-osa-1.json ...). Lataa ne GitHubiin!");
+    alert("Ladattiin " + chunks.length + " tiedostoa (sisältää tekstit, kartat ja pakatut kuvat). Lataa ne GitHubiin 3–5 kpl kerrallaan!");
   }
 
   function mergeLoadedChunk(parsed) {
@@ -958,6 +1006,10 @@
     if (parsed.canvases && typeof parsed.canvases === "object") {
       Object.assign(state.canvases, parsed.canvases);
     }
+    if (parsed.images && typeof parsed.images === "object") {
+      if (!state.images) state.images = {};
+      Object.assign(state.images, parsed.images);
+    }
     if (parsed.imagePaths && typeof parsed.imagePaths === "object") {
       if (!state.imagePaths) state.imagePaths = {};
       Object.assign(state.imagePaths, parsed.imagePaths);
@@ -981,12 +1033,10 @@
     });
   }
 
-  // LATAA GITHUBISTA AINA AUTOMAATTISESTI ILMAN VÄLIMUISTIESTÄ
   async function loadPublicDataAlways() {
     const statusEl = document.getElementById("sync-status");
     let loadedParts = 0;
 
-    // Kokeillaan myös yksittäistä filosofia-muistiinpanot.json jos sellainen on
     try {
       const singleRes = await fetch("filosofia-muistiinpanot.json?t=" + Date.now());
       if (singleRes.ok) {
@@ -995,13 +1045,14 @@
       }
     } catch (e) {}
 
-    for (let i = 1; i <= 50; i++) {
+    for (let i = 1; i <= 100; i++) {
       try {
         const res = await fetch("filosofia-osa-" + i + ".json?t=" + Date.now());
         if (!res.ok) break;
         const chunk = await res.json();
         mergeLoadedChunk(chunk);
         loadedParts++;
+        statusEl.textContent = "Ladataan (" + loadedParts + ")...";
       } catch (e) {
         break;
       }
