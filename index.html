@@ -67,7 +67,6 @@
   .view { display: none; flex: 1; overflow: hidden; }
   .view.active { display: flex; }
 
-  /* 1. MUISTIINPANOT & SISÄKKÄINEN KANSIOHIERARKIA */
   .sidebar {
     width: 300px;
     background: var(--bg-panel);
@@ -200,7 +199,6 @@
   .wiki-link { color: #a78bfa; text-decoration: underline; cursor: pointer; font-weight: 600; }
   .wiki-link:hover { color: #fff; }
 
-  /* 2. SM-2 ANKI FLASHCARDIT */
   #view-cards { flex-direction: column; align-items: center; padding: 22px 20px; overflow-y: auto; gap: 18px; }
 
   .anki-stats-bar {
@@ -294,7 +292,6 @@
   .add-card-box { width: 100%; max-width: 680px; background: var(--bg-panel); border: 1px solid var(--border); border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
   .add-card-box input { background: var(--bg-card); border: 1px solid var(--border); color: var(--text); padding: 10px 12px; border-radius: 8px; outline: none; }
 
-  /* 3. KÄSITEKARTTA */
   #view-canvas {
     position: relative;
     background-color: #141416;
@@ -480,7 +477,6 @@
   </div>
 </header>
 
-<!-- 1. MUISTIINPANOT -->
 <div id="view-notes" class="view active">
   <aside class="sidebar">
     <button class="new-note-btn" onclick="createNote()">+ Uusi aihe</button>
@@ -497,7 +493,6 @@
   </main>
 </div>
 
-<!-- 2. SM-2 ANKI FLASHCARDIT -->
 <div id="view-cards" class="view">
   <div class="anki-stats-bar">
     <div class="anki-counts">
@@ -560,7 +555,6 @@
   </div>
 </div>
 
-<!-- 3. KÄSITEKARTTA -->
 <div id="view-canvas" class="view">
   <div class="canvas-top-bar">
     <span style="font-size:0.85rem;color:var(--text-muted)">Kartta:</span>
@@ -601,6 +595,7 @@
   } catch (e) {}
 
   function ensureCardSM2(card) {
+    if (!card || typeof card !== "object") return { id: "c_" + Date.now(), q: "", a: "", reps: 0, interval: 0, ease: 2.5, due: 0, status: "new" };
     if (!card.id) card.id = "c_" + Math.random().toString(36).slice(2, 10) + Date.now();
     if (typeof card.reps !== "number") card.reps = 0;
     if (typeof card.interval !== "number") card.interval = 0;
@@ -610,32 +605,44 @@
     return card;
   }
 
-  const defaultData = {
-    notes: [
-      { id: 1, folderPath: "Esimerkki", title: "Etiikka", body: "Valitse yläpalkista 'Tuo Obsidian-kansio' ja osoita tietokoneeltasi pääkansio, jossa .md-muistiinpanosi ja .canvas-tiedostosi ovat." }
-    ],
-    cards: [],
-    canvases: {
-      "Pääkartta": { folderPath: "Esimerkki", nodes: [], edges: [] }
-    },
-    images: {}
-  };
+  function getDefaultData() {
+    return {
+      notes: [
+        { id: 1, folderPath: "Esimerkki", title: "Etiikka", body: "Valitse yläpalkista 'Tuo Obsidian-kansio' ja osoita tietokoneeltasi pääkansio, jossa .md-muistiinpanosi ja .canvas-tiedostosi ovat." }
+      ],
+      cards: [],
+      canvases: {
+        "Pääkartta": { folderPath: "Esimerkki", nodes: [], edges: [] }
+      },
+      images: {}
+    };
+  }
 
-  let state = defaultData;
+  let state = getDefaultData();
   try {
     const saved = localStorage.getItem("filosofia_app_v4");
-    if (saved) state = JSON.parse(saved);
-  } catch (e) {}
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      if (parsed && typeof parsed === "object") {
+        state = {
+          notes: Array.isArray(parsed.notes) ? parsed.notes : getDefaultData().notes,
+          cards: Array.isArray(parsed.cards) ? parsed.cards : [],
+          canvases: (parsed.canvases && typeof parsed.canvases === "object") ? parsed.canvases : getDefaultData().canvases,
+          images: (parsed.images && typeof parsed.images === "object") ? parsed.images : {}
+        };
+      }
+    }
+  } catch (e) {
+    localStorage.removeItem("filosofia_app_v4");
+    state = getDefaultData();
+  }
 
-  if (!state.canvases) state.canvases = defaultData.canvases;
-  if (!state.images) state.images = {};
-  if (!Array.isArray(state.cards)) state.cards = [];
   state.cards.forEach(ensureCardSM2);
 
   let activeNoteId = state.notes[0]?.id || null;
   let activeCanvasName = Object.keys(state.canvases)[0] || "Pääkartta";
   let isEditMode = false;
-  let openFolders = {};
+  let openFolders = { "Esimerkki": true };
 
   let studyMode = "due";
   let browseIndex = 0;
@@ -650,7 +657,6 @@
     try {
       localStorage.setItem("filosofia_app_v4", JSON.stringify(state));
     } catch (err) {
-      // Jos kuvat ylittävät selaimen 5 Mt rajan, tallennetaan kortit & muistiinpanot ilman raskaita kuvia
       try {
         const slimState = {
           notes: state.notes,
@@ -661,7 +667,7 @@
               {
                 folderPath: v.folderPath,
                 edges: v.edges,
-                nodes: v.nodes.map(n => ({ ...n, img: (n.img && n.img.startsWith("data:")) ? "" : n.img }))
+                nodes: (v.nodes || []).map(n => ({ ...n, img: (n.img && n.img.startsWith("data:")) ? "" : n.img }))
               }
             ])
           ),
@@ -725,7 +731,6 @@
     inp.click();
   }
 
-  // KOKO OBSIDIAN-KANSION TUONTI
   async function importObsidianFiles(e) {
     const fileList = e.target.files;
     if (!fileList || fileList.length === 0) {
@@ -910,7 +915,6 @@
     }
   }
 
-  // SISÄKKÄINEN KANSIOHIERARKIA
   function renderTree() {
     const container = document.getElementById("note-tree");
     const query = (document.getElementById("note-search")?.value || "").toLowerCase();
@@ -1079,11 +1083,7 @@
     renderTree();
   }
 
-  // ==========================================
-  // SM-2 ANKI ALGORITMI & FLASHCARDIT
-  // ==========================================
   function calcSM2Next(card, quality) {
-    // 1 = Uudelleen (punainen), 2 = Vaikea (oranssi), 3 = Hyvä (vihreä), 4 = Helppo (sininen)
     let reps = card.reps || 0;
     let interval = card.interval || 0;
     let ease = card.ease || 2.5;
@@ -1164,11 +1164,8 @@
 
   function renderCards() {
     const now = Date.now() + 2000;
-    // Uudet = kortit joita ei ole vielä koskaan arvioitu (status === "new")
     const newCount = state.cards.filter(c => c.status === "new").length;
-    // Kerrattavat = kortit jotka on merkitty Uudelleen/Vaikea (status === "learning") TAI joiden kertausaika on koittanut
     const dueCount = state.cards.filter(c => c.status !== "new" && (c.due || 0) <= now).length;
-    // Opittu = kortit jotka on arvioitu Hyvä tai Helppo (reps > 0 ja due tulevaisuudessa)
     const learnedCount = state.cards.filter(c => c.reps > 0 && (c.due || 0) > now).length;
     const totalDue = newCount + dueCount;
 
@@ -1345,7 +1342,6 @@
     }
   });
 
-  // KÄSITEKARTAT (CANVAS)
   function getActiveCanvas() {
     if (!state.canvases[activeCanvasName]) {
       const keys = Object.keys(state.canvases);
@@ -1385,7 +1381,7 @@
   function fitCanvasToScreen() {
     const c = getActiveCanvas();
     const view = document.getElementById("view-canvas");
-    if (!c.nodes.length) {
+    if (!c.nodes || !c.nodes.length) {
       panX = 40; panY = 70; zoom = 1;
       applyCanvasTransform();
       return;
@@ -1443,7 +1439,7 @@
     const container = document.getElementById("canvas-nodes");
     container.innerHTML = "";
 
-    currentCanvas.nodes.forEach(node => {
+    (currentCanvas.nodes || []).forEach(node => {
       const el = document.createElement("div");
       el.className = "node"
         + (connectFromId === node.id ? " selected" : "")
@@ -1628,7 +1624,7 @@
     `;
 
     const c = getActiveCanvas();
-    c.edges.forEach(edge => {
+    (c.edges || []).forEach(edge => {
       const el1 = document.getElementById(edge.from);
       const el2 = document.getElementById(edge.to);
       if (!el1 || !el2) return;
@@ -1658,4 +1654,49 @@
       if (edge.label) {
         const textEl = document.createElementNS("http://www.w3.org/2000/svg", "text");
         textEl.setAttribute("x", (p1.x + p2.x) / 2);
-        textEl.setAttribute("y
+        textEl.setAttribute("y", (p1.y + p2.y) / 2 - 6);
+        textEl.setAttribute("fill", "#ececf1");
+        textEl.setAttribute("font-size", "13");
+        textEl.setAttribute("text-anchor", "middle");
+        textEl.textContent = edge.label;
+        svg.appendChild(textEl);
+      }
+    });
+  }
+
+  function exportData() {
+    const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "filosofia-muistiinpanot.json";
+    a.click();
+  }
+
+  function importData(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        state = JSON.parse(reader.result);
+        if (!Array.isArray(state.cards)) state.cards = [];
+        state.cards.forEach(ensureCardSM2);
+        activeNoteId = state.notes[0]?.id || null;
+        activeCanvasName = Object.keys(state.canvases || {})[0] || "Pääkartta";
+        saveState();
+        renderTree();
+        renderCards();
+        renderCanvas();
+      } catch {
+        alert("Tiedosto ei ole kelvollinen varmuuskopio.");
+      }
+    };
+    reader.readAsText(file);
+  }
+
+  renderTree();
+  renderCards();
+  renderCanvas();
+</script>
+</body>
+</html>
