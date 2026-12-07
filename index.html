@@ -14,14 +14,6 @@
     --text-muted: #9a9aa6;
     --accent: #7c5dfa;
     --accent-hover: #9277ff;
-    --teal: #1d3b3a;
-    --teal-border: #388e8b;
-    --green: #1d3829;
-    --green-border: #3b9c67;
-    --purple: #2d2142;
-    --purple-border: #7c5dfa;
-    --amber: #3d311c;
-    --amber-border: #c99232;
   }
 
   * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
@@ -30,13 +22,13 @@
   header {
     background: var(--bg-panel);
     border-bottom: 1px solid var(--border);
-    padding: 12px 20px;
+    padding: 10px 18px;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
+    gap: 10px;
     flex-wrap: wrap;
-    z-index: 10;
+    z-index: 30;
   }
   .brand { font-weight: 700; font-size: 1.15rem; display: flex; align-items: center; gap: 8px; }
   .tabs { display: flex; gap: 8px; }
@@ -75,15 +67,15 @@
   .view { display: none; flex: 1; overflow: hidden; }
   .view.active { display: flex; }
 
-  /* 1. MUISTIINPANOT */
+  /* 1. MUISTIINPANOT & SISÄKKÄINEN KANSIOHIERARKIA */
   .sidebar {
-    width: 270px;
+    width: 300px;
     background: var(--bg-panel);
     border-right: 1px solid var(--border);
     display: flex;
     flex-direction: column;
-    padding: 14px;
-    gap: 10px;
+    padding: 12px;
+    gap: 8px;
   }
   .search-input {
     background: var(--bg-card);
@@ -91,22 +83,46 @@
     color: var(--text);
     padding: 8px 10px;
     border-radius: 6px;
-    font-size: 0.9rem;
+    font-size: 0.88rem;
     outline: none;
   }
   .new-note-btn {
     background: var(--accent);
     color: #fff;
     border: none;
-    padding: 10px;
+    padding: 9px;
     border-radius: 8px;
     font-weight: 600;
     cursor: pointer;
   }
   .new-note-btn:hover { background: var(--accent-hover); }
-  .note-list { list-style: none; overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 4px; }
+  .tree-container { overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 2px; }
+
+  .tree-folder-row {
+    padding: 6px 8px;
+    border-radius: 6px;
+    cursor: pointer;
+    color: #d4d4dc;
+    font-weight: 600;
+    font-size: 0.88rem;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    user-select: none;
+  }
+  .tree-folder-row:hover { background: var(--bg-card); }
+  .tree-children {
+    padding-left: 14px;
+    margin-left: 8px;
+    border-left: 1px solid #2e2e36;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .tree-children.collapsed { display: none; }
+
   .note-item {
-    padding: 10px 12px;
+    padding: 6px 10px;
     border-radius: 6px;
     cursor: pointer;
     color: var(--text-muted);
@@ -114,41 +130,75 @@
     justify-content: space-between;
     align-items: center;
     gap: 6px;
+    font-size: 0.88rem;
   }
   .note-item span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .note-item:hover { background: var(--bg-card); color: var(--text); }
   .note-item.active { background: var(--bg-card); color: #fff; font-weight: 600; border-left: 3px solid var(--accent); }
-  .del-note { color: #ff6b6b; background: none; border: none; cursor: pointer; font-size: 1rem; opacity: 0.6; }
+  .canvas-item { color: #67e8f9; }
+  .del-note { color: #ff6b6b; background: none; border: none; cursor: pointer; font-size: 0.85rem; opacity: 0.5; }
   .del-note:hover { opacity: 1; }
 
   .editor-area {
     flex: 1;
     display: flex;
     flex-direction: column;
-    padding: 24px 32px;
-    gap: 14px;
+    padding: 20px 30px;
+    gap: 12px;
     overflow-y: auto;
   }
+  .editor-topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 10px;
+  }
   .note-title-input {
+    flex: 1;
     background: transparent;
     border: none;
-    border-bottom: 1px solid var(--border);
     color: #fff;
-    font-size: 1.8rem;
+    font-size: 1.65rem;
     font-weight: 700;
-    padding-bottom: 8px;
     outline: none;
   }
+  .mode-toggle {
+    background: var(--bg-card);
+    color: var(--text);
+    border: 1px solid var(--border);
+    padding: 6px 12px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 0.85rem;
+    font-weight: 600;
+  }
+  .mode-toggle:hover { border-color: var(--accent); }
+
   .note-body-input {
     flex: 1;
     background: transparent;
     border: none;
     color: var(--text);
-    font-size: 1.05rem;
+    font-size: 1.02rem;
     line-height: 1.65;
     resize: none;
     outline: none;
+    display: none;
   }
+  .note-preview {
+    flex: 1;
+    color: var(--text);
+    font-size: 1.04rem;
+    line-height: 1.7;
+    overflow-y: auto;
+    padding-bottom: 40px;
+  }
+  .note-preview h1, .note-preview h2, .note-preview h3 { margin: 16px 0 8px; color: #fff; }
+  .note-preview img { max-width: 100%; max-height: 520px; border-radius: 8px; margin: 12px 0; display: block; border: 1px solid var(--border); }
+  .wiki-link { color: #a78bfa; text-decoration: underline; cursor: pointer; font-weight: 600; }
+  .wiki-link:hover { color: #fff; }
 
   /* 2. FLASHCARDIT */
   #view-cards { flex-direction: column; align-items: center; padding: 28px 20px; overflow-y: auto; gap: 24px; }
@@ -166,79 +216,81 @@
     align-items: center;
     text-align: center;
     cursor: pointer;
-    transition: transform 0.15s, border-color 0.2s;
     position: relative;
   }
   .card-stage:hover { border-color: var(--accent); }
-  .card-badge {
-    position: absolute;
-    top: 14px;
-    left: 18px;
-    font-size: 0.75rem;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    color: var(--accent-hover);
-    font-weight: 700;
-  }
-  .card-counter {
-    position: absolute;
-    top: 14px;
-    right: 18px;
-    font-size: 0.85rem;
-    color: var(--text-muted);
-  }
+  .card-badge { position: absolute; top: 14px; left: 18px; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--accent-hover); font-weight: 700; }
+  .card-counter { position: absolute; top: 14px; right: 18px; font-size: 0.85rem; color: var(--text-muted); }
   .card-text { font-size: 1.35rem; line-height: 1.5; }
   .card-hint { margin-top: 18px; font-size: 0.85rem; color: var(--text-muted); }
-
   .card-controls { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
-  .ctrl-btn {
-    background: var(--bg-card);
-    color: var(--text);
-    border: 1px solid var(--border);
-    padding: 10px 20px;
-    border-radius: 8px;
-    cursor: pointer;
-    font-weight: 600;
-  }
+  .ctrl-btn { background: var(--bg-card); color: var(--text); border: 1px solid var(--border); padding: 10px 20px; border-radius: 8px; cursor: pointer; font-weight: 600; }
   .ctrl-btn:hover { border-color: var(--accent); }
+  .add-card-box { width: 100%; max-width: 620px; background: var(--bg-panel); border: 1px solid var(--border); border-radius: 12px; padding: 18px; display: flex; flex-direction: column; gap: 10px; }
+  .add-card-box input { background: var(--bg-card); border: 1px solid var(--border); color: var(--text); padding: 10px 12px; border-radius: 8px; outline: none; }
 
-  .add-card-box {
-    width: 100%;
-    max-width: 620px;
-    background: var(--bg-panel);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 18px;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-  }
-  .add-card-box input {
-    background: var(--bg-card);
-    border: 1px solid var(--border);
-    color: var(--text);
-    padding: 10px 12px;
-    border-radius: 8px;
-    outline: none;
-  }
-
-  /* 3. KÄSITEKARTTA (CANVAS) */
+  /* 3. KÄSITEKARTTA (OBSIDIAN CANVAS -TARKKUUS) */
   #view-canvas {
     position: relative;
     background-color: #141416;
-    background-image: radial-gradient(#2e2e36 1.5px, transparent 1.5px);
+    background-image: radial-gradient(#2c2c34 1.5px, transparent 1.5px);
     background-size: 24px 24px;
     overflow: hidden;
+    cursor: grab;
+  }
+  #view-canvas:active { cursor: grabbing; }
+  .canvas-top-bar {
+    position: absolute;
+    top: 14px;
+    left: 14px;
+    z-index: 25;
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    padding: 7px 12px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.4);
+  }
+  .canvas-select {
+    background: var(--bg-card);
+    color: var(--text);
+    border: 1px solid var(--border);
+    padding: 5px 10px;
+    border-radius: 6px;
+    font-weight: 600;
+  }
+  .zoom-controls {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    z-index: 25;
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    padding: 6px;
+    border-radius: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.4);
+  }
+  #canvas-stage {
+    position: absolute;
+    top: 0; left: 0;
+    transform-origin: 0 0;
   }
   #canvas-lines {
     position: absolute;
     top: 0; left: 0;
-    width: 100%; height: 100%;
+    width: 6000px;
+    height: 6000px;
     pointer-events: none;
+    overflow: visible;
   }
   .canvas-toolbar {
     position: absolute;
-    bottom: 20px;
+    bottom: 16px;
     left: 50%;
     transform: translateX(-50%);
     background: var(--bg-panel);
@@ -249,65 +301,86 @@
     gap: 8px;
     align-items: center;
     box-shadow: 0 10px 30px rgba(0,0,0,0.5);
-    z-index: 20;
+    z-index: 25;
     flex-wrap: wrap;
   }
   .tool-btn {
     background: var(--bg-card);
     color: var(--text);
     border: 1px solid var(--border);
-    padding: 7px 12px;
+    padding: 7px 11px;
     border-radius: 8px;
     cursor: pointer;
-    font-size: 0.85rem;
+    font-size: 0.83rem;
     font-weight: 600;
   }
   .tool-btn:hover { border-color: var(--accent); }
   .tool-btn.active-mode { background: var(--accent); border-color: var(--accent); color: #fff; }
 
+  /* Obsidian Canvas värit: 1=punainen, 2=oranssi, 3=keltainen, 4=vihreä, 5=turkoosi, 6=violetti */
   .node {
     position: absolute;
-    min-width: 180px;
-    max-width: 300px;
-    padding: 12px 16px;
     border-radius: 10px;
-    border: 2px solid var(--teal-border);
-    background: var(--teal);
+    border: 2px solid #454552;
+    background: #232329;
     color: #fff;
     cursor: grab;
     user-select: none;
-    box-shadow: 0 6px 18px rgba(0,0,0,0.35);
+    box-shadow: 0 6px 18px rgba(0,0,0,0.4);
     z-index: 5;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    overflow: hidden;
   }
   .node:active { cursor: grabbing; }
   .node.selected { outline: 3px solid #fff; }
-  .node[data-color="teal"] { background: var(--teal); border-color: var(--teal-border); }
-  .node[data-color="green"] { background: var(--green); border-color: var(--green-border); }
-  .node[data-color="purple"] { background: var(--purple); border-color: var(--purple-border); }
-  .node[data-color="amber"] { background: var(--amber); border-color: var(--amber-border); }
 
-  .node-content { outline: none; font-weight: 600; font-size: 0.98rem; line-height: 1.4; cursor: text; }
-  .node img { max-width: 100%; border-radius: 6px; margin-top: 8px; display: block; pointer-events: none; }
+  .node[data-color="1"] { background: #3b1c22; border-color: #a83244; }
+  .node[data-color="2"] { background: #3b2819; border-color: #b86b28; }
+  .node[data-color="3"] { background: #3b3319; border-color: #c29b27; }
+  .node[data-color="4"] { background: #193829; border-color: #2e9e66; }
+  .node[data-color="5"] { background: #18363a; border-color: #2c9aa6; }
+  .node[data-color="6"] { background: #2c2142; border-color: #7c5dfa; }
+
+  .node.is-image {
+    padding: 0;
+    background: #1a1a1e;
+    border-color: #363640;
+  }
+  .node.is-image img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    pointer-events: none;
+  }
+  .node-content {
+    padding: 10px 14px;
+    outline: none;
+    font-weight: 600;
+    font-size: 1rem;
+    line-height: 1.4;
+    cursor: text;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
   .node-del {
     position: absolute;
-    top: -9px;
-    right: -9px;
-    width: 22px;
-    height: 22px;
+    top: 4px;
+    right: 4px;
+    width: 20px;
+    height: 20px;
     border-radius: 50%;
-    background: #e05252;
+    background: rgba(224, 82, 82, 0.9);
     color: #fff;
     border: none;
-    font-size: 12px;
+    font-size: 11px;
     cursor: pointer;
     display: none;
+    z-index: 10;
   }
   .node:hover .node-del { display: block; }
-
-  @media (max-width: 700px) {
-    .sidebar { width: 150px; padding: 8px; }
-    .editor-area { padding: 14px; }
-  }
 </style>
 </head>
 <body>
@@ -315,524 +388,9 @@
 <header>
   <div class="brand">🧠 Filosofia</div>
   <div class="tabs">
-    <button class="tab-btn active" onclick="switchTab('notes', this)">Muistiinpanot</button>
-    <button class="tab-btn" onclick="switchTab('cards', this)">Kertaa (<span id="card-count-badge">0</span>)</button>
-    <button class="tab-btn" onclick="switchTab('canvas', this)">Käsitekartta</button>
+    <button class="tab-btn active" id="tab-notes" onclick="switchTab('notes', this)">Muistiinpanot</button>
+    <button class="tab-btn" id="tab-cards" onclick="switchTab('cards', this)">Kertaa (<span id="card-count-badge">0</span>)</button>
+    <button class="tab-btn" id="tab-canvas" onclick="switchTab('canvas', this)">Käsitekartta</button>
   </div>
   <div class="backup-actions">
-    <button class="small-btn obsidian-btn" id="btn-folder" onclick="document.getElementById('obsidian-folder').click()" title="Valitse Obsidian-kansio">📂 Tuo kansio</button>
-    <input type="file" id="obsidian-folder" style="display:none" webkitdirectory directory multiple onchange="importObsidianFiles(event)">
-    <button class="small-btn obsidian-btn" id="btn-files" onclick="document.getElementById('obsidian-files').click()" title="Valitse yksittäisiä .md tai .canvas tiedostoja">📄 Valitse tiedostoja</button>
-    <input type="file" id="obsidian-files" style="display:none" accept=".md,.canvas,.txt" multiple onchange="importObsidianFiles(event)">
-    <button class="small-btn" onclick="exportData()" title="Lataa varmuuskopio">Vie tiedot</button>
-    <button class="small-btn" onclick="document.getElementById('import-file').click()" title="Palauta varmuuskopio">Tuo tiedot</button>
-    <input type="file" id="import-file" style="display:none" accept=".json" onchange="importData(event)">
-  </div>
-</header>
-
-<!-- 1. MUISTIINPANOT -->
-<div id="view-notes" class="view active">
-  <aside class="sidebar">
-    <button class="new-note-btn" onclick="createNote()">+ Uusi aihe</button>
-    <input type="text" id="note-search" class="search-input" placeholder="Etsi muistiinpanoista..." oninput="renderNotes()">
-    <ul class="note-list" id="note-list"></ul>
-  </aside>
-  <main class="editor-area">
-    <input type="text" id="note-title" class="note-title-input" placeholder="Aiheen otsikko..." oninput="saveCurrentNote()">
-    <textarea id="note-body" class="note-body-input" placeholder="Kirjoita tai liitä muistiinpanot tähän..." oninput="saveCurrentNote()"></textarea>
-  </main>
-</div>
-
-<!-- 2. FLASHCARDIT -->
-<div id="view-cards" class="view">
-  <div class="card-stage" onclick="flipCard()">
-    <span class="card-badge" id="card-side-label">KYSYMYS</span>
-    <span class="card-counter" id="card-counter">1 / 1</span>
-    <div class="card-text" id="card-display">Ei kortteja vielä.</div>
-    <div class="card-hint">Klikkaa korttia kääntääksesi</div>
-  </div>
-
-  <div class="card-controls">
-    <button class="ctrl-btn" onclick="prevCard()">← Edellinen</button>
-    <button class="ctrl-btn" onclick="flipCard()">Käännä</button>
-    <button class="ctrl-btn" onclick="nextCard()">Seuraava →</button>
-    <button class="ctrl-btn" style="color:#ff6b6b" onclick="deleteCurrentCard()">Poista kortti</button>
-  </div>
-
-  <div class="add-card-box">
-    <strong>+ Lisää uusi flashcard</strong>
-    <input type="text" id="new-q" placeholder="Kysymys tai käsite (esim. Kategorinen imperatiivi)">
-    <input type="text" id="new-a" placeholder="Vastaus tai selitys">
-    <button class="new-note-btn" onclick="addCard()">Lisää kortti pakkaan</button>
-  </div>
-</div>
-
-<!-- 3. KÄSITEKARTTA -->
-<div id="view-canvas" class="view">
-  <svg id="canvas-lines"></svg>
-  <div id="canvas-nodes"></div>
-
-  <div class="canvas-toolbar">
-    <button class="tool-btn" onclick="addNode('teal')">+ Turkoosi kortti</button>
-    <button class="tool-btn" onclick="addNode('green')">+ Vihreä kortti</button>
-    <button class="tool-btn" onclick="addNode('purple')">+ Violetti kortti</button>
-    <button class="tool-btn" onclick="addNode('amber')">+ Keltainen kortti</button>
-    <button class="tool-btn" onclick="addImageNode()">+ Kuva (URL)</button>
-    <button class="tool-btn" id="connect-btn" onclick="toggleConnectMode()">🔗 Yhdistä kortteja</button>
-    <button class="tool-btn" style="color:#ff6b6b" onclick="clearLines()">Poista viivat</button>
-  </div>
-</div>
-
-<script>
-  const defaultData = {
-    notes: [
-      { id: 1, title: "Etiikka", body: "Moraalifilosofia tutkii oikeaa ja väärää sekä hyvää elämää.\n\n• Velvollisuusetiikka (Immanuel Kant): Kategorinen imperatiivi.\n• Seurausetiikka (Utilitarismi): Suurin mahdollinen onnellisuus mahdollisimman monelle.\n• Hyve-etiikka (Aristoteles): Kultainen keskitie." },
-      { id: 2, title: "Logiikka", body: "Päättelyn ja pätevän argumentaation tutkimus.\n\n• Deduktiivinen päättely: Johtopäätös seuraa välttämättömästi premisseistä.\n• Induktiivinen päättely: Yksittäistapauksista yleistyksiin." },
-      { id: 3, title: "Metafysiikka", body: "Todellisuuden perimmäisen luonteen, olemassaolon ja ajan tutkimus." }
-    ],
-    cards: [
-      { q: "Mikä on Frankfurtin koulukunnan keskeinen suuntaus?", a: "Kriittinen teoria, joka yhdistää yhteiskuntatieteitä ja filosofiaa yhteiskunnan valtarakenteiden arvosteluun." },
-      { q: "Kuka on Jürgen Habermas?", a: "Saksalainen filosofi ja sosiologi (s. 1929), joka tunnetaan kommunikatiivisen toiminnan teoriasta ja julkisuuden tutkimuksesta." }
-    ],
-    nodes: [
-      { id: "n1", x: 80, y: 70, color: "teal", text: "Frankfurtin koulukunta ja kriittinen teoria", img: "" },
-      { id: "n2", x: 80, y: 165, color: "green", text: "J. Habermas (s. 1929)", img: "" },
-      { id: "n3", x: 420, y: 110, color: "purple", text: "Kommunikatiivinen toiminta & julkisuus", img: "" }
-    ],
-    edges: [
-      { from: "n1", to: "n2" },
-      { from: "n2", to: "n3" }
-    ]
-  };
-
-  let state = defaultData;
-  try {
-    const saved = localStorage.getItem("filosofia_app_v1");
-    if (saved) state = JSON.parse(saved);
-  } catch (err) {
-    console.warn("Muistin luku epäonnistui:", err);
-  }
-
-  let activeNoteId = state.notes[0]?.id || null;
-  let cardIndex = 0;
-  let isFlipped = false;
-  let connectMode = false;
-  let connectFromId = null;
-  let storageFullWarned = false;
-
-  function saveState() {
-    try {
-      localStorage.setItem("filosofia_app_v1", JSON.stringify(state));
-      return true;
-    } catch (err) {
-      if (!storageFullWarned) {
-        storageFullWarned = true;
-        alert("Huom: Selaimen sisäinen muisti (5 Mt) täyttyi, koska muistiinpanoja on paljon.\n\nKaikki tiedot näkyvät nyt sivulla, mutta paina yläkulmasta 'Vie tiedot' tallentaaksesi ne varmuuskopiotiedostoksi tietokoneellesi!");
-      }
-      return false;
-    }
-  }
-
-  function switchTab(tab, btn) {
-    document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
-    document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
-    document.getElementById("view-" + tab).classList.add("active");
-    btn.classList.add("active");
-    if (tab === "canvas") drawLines();
-  }
-
-  // OBSIDIAN-TIEDOSTOJEN JA KANSION TUONTI
-  async function importObsidianFiles(e) {
-    const files = Array.from(e.target.files || []);
-    if (files.length === 0) return;
-
-    const btnFolder = document.getElementById("btn-folder");
-    const origLabel = btnFolder.textContent;
-    btnFolder.textContent = "⏳ Ladataan...";
-
-    let importedNotes = 0;
-    let importedCards = 0;
-    let importedNodes = 0;
-
-    try {
-      for (const file of files) {
-        const path = file.webkitRelativePath || file.name;
-        if (path.includes("/.obsidian/") || path.includes("\\.obsidian\\")) continue;
-
-        const lowerName = file.name.toLowerCase();
-
-        // Markdown- ja tekstimuistiinpanot (.md, .txt)
-        if (lowerName.endsWith(".md") || lowerName.endsWith(".txt")) {
-          const text = await file.text();
-          const title = file.name.replace(/\.(md|txt)$/i, "");
-          const existing = state.notes.find(n => n.title.toLowerCase() === title.toLowerCase());
-          if (existing) {
-            existing.body = text;
-          } else {
-            state.notes.push({ id: Date.now() + Math.random(), title, body: text });
-          }
-          importedNotes++;
-
-          // Poimi flashcardit riveiltä (Kysymys :: Vastaus tai Kysymys >> Vastaus)
-          text.split("\n").forEach(line => {
-            const match = line.match(/^[-*]?\s*(.+?)\s*(?:::|>>)\s*(.+)$/);
-            if (match) {
-              state.cards.push({ q: match[1].trim(), a: match[2].trim() });
-              importedCards++;
-            }
-          });
-        }
-
-        // Obsidian Canvas -tiedostot (.canvas)
-        if (lowerName.endsWith(".canvas")) {
-          try {
-            const canvasData = JSON.parse(await file.text());
-            const colors = ["teal", "green", "purple", "amber"];
-            if (Array.isArray(canvasData.nodes)) {
-              canvasData.nodes.forEach((n, idx) => {
-                const label = n.text || n.file || n.url || "Kortti";
-                state.nodes.push({
-                  id: n.id || ("obs_" + Date.now() + "_" + idx),
-                  x: Math.max(20, Math.round((n.x || 100) / 2 + 250)),
-                  y: Math.max(20, Math.round((n.y || 100) / 2 + 200)),
-                  color: colors[idx % colors.length],
-                  text: String(label).replace(/\.md$/i, ""),
-                  img: n.url || ""
-                });
-                importedNodes++;
-              });
-            }
-            if (Array.isArray(canvasData.edges)) {
-              canvasData.edges.forEach(edge => {
-                if (edge.fromNode && edge.toNode) {
-                  state.edges.push({ from: edge.fromNode, to: edge.toNode });
-                }
-              });
-            }
-          } catch (canvasErr) {
-            console.warn("Canvas-tiedoston luku epäonnistui:", file.name, canvasErr);
-          }
-        }
-      }
-
-      if (state.notes.length > 0 && !activeNoteId) {
-        activeNoteId = state.notes[0].id;
-      }
-
-      renderNotes();
-      renderCards();
-      renderCanvas();
-      saveState();
-
-      if (importedNotes === 0 && importedCards === 0 && importedNodes === 0) {
-        alert(`Valituista ${files.length} tiedostosta ei löytynyt .md- tai .canvas-tiedostoja.\n\nVarmista, että valitsit kansion, jonka sisällä on muistiinpanotiedostoja (päätteellä .md).`);
-      } else {
-        alert(`Tuonti valmis!\n• ${importedNotes} muistiinpanoa\n• ${importedCards} flashcard-korttia\n• ${importedNodes} käsitekarttakorttia`);
-      }
-    } catch (err) {
-      alert("Tuonnissa tapahtui virhe: " + err.message);
-    } finally {
-      btnFolder.textContent = origLabel;
-      e.target.value = "";
-    }
-  }
-
-  function renderNotes() {
-    const list = document.getElementById("note-list");
-    const query = (document.getElementById("note-search")?.value || "").toLowerCase();
-    list.innerHTML = "";
-    state.notes
-      .filter(n => n.title.toLowerCase().includes(query) || n.body.toLowerCase().includes(query))
-      .forEach(n => {
-        const li = document.createElement("li");
-        li.className = "note-item" + (n.id === activeNoteId ? " active" : "");
-        li.innerHTML = `<span>${n.title || "Nimetön"}</span><button class="del-note" onclick="deleteNote(event, ${n.id})">✕</button>`;
-        li.onclick = () => selectNote(n.id);
-        list.appendChild(li);
-      });
-    const current = state.notes.find(n => n.id === activeNoteId);
-    document.getElementById("note-title").value = current ? current.title : "";
-    document.getElementById("note-body").value = current ? current.body : "";
-  }
-
-  function selectNote(id) {
-    activeNoteId = id;
-    renderNotes();
-  }
-
-  function createNote() {
-    const newId = Date.now();
-    state.notes.unshift({ id: newId, title: "Uusi aihe", body: "" });
-    activeNoteId = newId;
-    saveState();
-    renderNotes();
-  }
-
-  function saveCurrentNote() {
-    const current = state.notes.find(n => n.id === activeNoteId);
-    if (!current) return;
-    current.title = document.getElementById("note-title").value;
-    current.body = document.getElementById("note-body").value;
-    saveState();
-    renderNotes();
-  }
-
-  function deleteNote(e, id) {
-    e.stopPropagation();
-    state.notes = state.notes.filter(n => n.id !== id);
-    if (activeNoteId === id) activeNoteId = state.notes[0]?.id || null;
-    saveState();
-    renderNotes();
-  }
-
-  function renderCards() {
-    document.getElementById("card-count-badge").textContent = state.cards.length;
-    const display = document.getElementById("card-display");
-    const label = document.getElementById("card-side-label");
-    const counter = document.getElementById("card-counter");
-
-    if (state.cards.length === 0) {
-      display.textContent = "Ei kortteja vielä. Lisää ensimmäinen kortti alta!";
-      label.textContent = "TYHJÄ";
-      counter.textContent = "0 / 0";
-      return;
-    }
-    if (cardIndex >= state.cards.length) cardIndex = 0;
-    if (cardIndex < 0) cardIndex = state.cards.length - 1;
-
-    const c = state.cards[cardIndex];
-    label.textContent = isFlipped ? "VASTAUS" : "KYSYMYS";
-    display.textContent = isFlipped ? c.a : c.q;
-    counter.textContent = `${cardIndex + 1} / ${state.cards.length}`;
-  }
-
-  function flipCard() {
-    if (state.cards.length === 0) return;
-    isFlipped = !isFlipped;
-    renderCards();
-  }
-
-  function nextCard() {
-    isFlipped = false;
-    cardIndex++;
-    renderCards();
-  }
-
-  function prevCard() {
-    isFlipped = false;
-    cardIndex--;
-    renderCards();
-  }
-
-  function addCard() {
-    const q = document.getElementById("new-q").value.trim();
-    const a = document.getElementById("new-a").value.trim();
-    if (!q || !a) return;
-    state.cards.push({ q, a });
-    document.getElementById("new-q").value = "";
-    document.getElementById("new-a").value = "";
-    cardIndex = state.cards.length - 1;
-    isFlipped = false;
-    saveState();
-    renderCards();
-  }
-
-  function deleteCurrentCard() {
-    if (state.cards.length === 0) return;
-    state.cards.splice(cardIndex, 1);
-    isFlipped = false;
-    saveState();
-    renderCards();
-  }
-
-  function renderCanvas() {
-    const container = document.getElementById("canvas-nodes");
-    container.innerHTML = "";
-    state.nodes.forEach(node => {
-      const el = document.createElement("div");
-      el.className = "node" + (connectFromId === node.id ? " selected" : "");
-      el.id = node.id;
-      el.dataset.color = node.color;
-      el.style.left = node.x + "px";
-      el.style.top = node.y + "px";
-
-      const del = document.createElement("button");
-      del.className = "node-del";
-      del.textContent = "✕";
-      del.onclick = (e) => { e.stopPropagation(); deleteNode(node.id); };
-
-      const content = document.createElement("div");
-      content.className = "node-content";
-      content.contentEditable = true;
-      content.textContent = node.text;
-      content.oninput = () => {
-        node.text = content.textContent;
-        saveState();
-        drawLines();
-      };
-      content.onmousedown = (e) => e.stopPropagation();
-
-      el.appendChild(del);
-      el.appendChild(content);
-
-      if (node.img) {
-        const img = document.createElement("img");
-        img.src = node.img;
-        el.appendChild(img);
-      }
-
-      el.onmousedown = (e) => {
-        if (connectMode) {
-          handleConnectClick(node.id);
-          return;
-        }
-        const startX = e.clientX - node.x;
-        const startY = e.clientY - node.y;
-
-        function onMove(ev) {
-          node.x = Math.max(0, ev.clientX - startX);
-          node.y = Math.max(0, ev.clientY - startY);
-          el.style.left = node.x + "px";
-          el.style.top = node.y + "px";
-          drawLines();
-        }
-        function onUp() {
-          window.removeEventListener("mousemove", onMove);
-          window.removeEventListener("mouseup", onUp);
-          saveState();
-        }
-        window.addEventListener("mousemove", onMove);
-        window.addEventListener("mouseup", onUp);
-      };
-
-      container.appendChild(el);
-    });
-    drawLines();
-  }
-
-  function addNode(color) {
-    const id = "n" + Date.now();
-    state.nodes.push({
-      id,
-      x: 120 + Math.floor(Math.random() * 180),
-      y: 100 + Math.floor(Math.random() * 180),
-      color,
-      text: "Uusi käsite (klikkaa muokataksesi)",
-      img: ""
-    });
-    saveState();
-    renderCanvas();
-  }
-
-  function addImageNode() {
-    const url = prompt("Liitä kuvan verkko-osoite (URL):");
-    if (!url) return;
-    const id = "n" + Date.now();
-    state.nodes.push({
-      id,
-      x: 200,
-      y: 150,
-      color: "teal",
-      text: "Kuva",
-      img: url
-    });
-    saveState();
-    renderCanvas();
-  }
-
-  function deleteNode(id) {
-    state.nodes = state.nodes.filter(n => n.id !== id);
-    state.edges = state.edges.filter(edge => edge.from !== id && edge.to !== id);
-    saveState();
-    renderCanvas();
-  }
-
-  function toggleConnectMode() {
-    connectMode = !connectMode;
-    connectFromId = null;
-    const btn = document.getElementById("connect-btn");
-    btn.classList.toggle("active-mode", connectMode);
-    btn.textContent = connectMode ? "Valitse 1. ja 2. kortti..." : "🔗 Yhdistä kortteja";
-    renderCanvas();
-  }
-
-  function handleConnectClick(id) {
-    if (!connectFromId) {
-      connectFromId = id;
-      renderCanvas();
-    } else if (connectFromId !== id) {
-      state.edges.push({ from: connectFromId, to: id });
-      connectFromId = null;
-      connectMode = false;
-      const btn = document.getElementById("connect-btn");
-      btn.classList.remove("active-mode");
-      btn.textContent = "🔗 Yhdistä kortteja";
-      saveState();
-      renderCanvas();
-    }
-  }
-
-  function clearLines() {
-    state.edges = [];
-    saveState();
-    drawLines();
-  }
-
-  function drawLines() {
-    const svg = document.getElementById("canvas-lines");
-    svg.innerHTML = "";
-    state.edges.forEach(edge => {
-      const el1 = document.getElementById(edge.from);
-      const el2 = document.getElementById(edge.to);
-      if (!el1 || !el2) return;
-
-      const x1 = el1.offsetLeft + el1.offsetWidth / 2;
-      const y1 = el1.offsetTop + el1.offsetHeight / 2;
-      const x2 = el2.offsetLeft + el2.offsetWidth / 2;
-      const y2 = el2.offsetTop + el2.offsetHeight / 2;
-
-      const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
-      line.setAttribute("x1", x1);
-      line.setAttribute("y1", y1);
-      line.setAttribute("x2", x2);
-      line.setAttribute("y2", y2);
-      line.setAttribute("stroke", "#7c5dfa");
-      line.setAttribute("stroke-width", "2.5");
-      svg.appendChild(line);
-    });
-  }
-
-  function exportData() {
-    const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = "filosofia-muistiinpanot.json";
-    a.click();
-  }
-
-  function importData(e) {
-    const file = e.target.files[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      try {
-        state = JSON.parse(reader.result);
-        activeNoteId = state.notes[0]?.id || null;
-        saveState();
-        renderNotes();
-        renderCards();
-        renderCanvas();
-      } catch {
-        alert("Tiedosto ei ole kelvollinen varmuuskopio.");
-      }
-    };
-    reader.readAsText(file);
-  }
-
-  renderNotes();
-  renderCards();
-  renderCanvas();
-  window.addEventListener("resize", drawLines);
-</script>
-</body>
-</html>
+    <button class="small-btn obsidian-btn" id="btn-folder" onclick="document.getElementById('obsidian-folder').click()" title="Valitse Obsidian-kansio">📂 Tuo Obsidian
