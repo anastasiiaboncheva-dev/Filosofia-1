@@ -6,456 +6,102 @@
 <title>Filosofia — Muistiinpanot, SM-2 Flashcardit & Käsitekartta</title>
 <style>
   :root {
-    --bg-main: #161618;
-    --bg-panel: #1e1e22;
-    --bg-card: #26262c;
-    --border: #34343c;
-    --text: #ececf1;
-    --text-muted: #9a9aa6;
-    --accent: #7c5dfa;
-    --accent-hover: #9277ff;
+    --bg-main: #161618; --bg-panel: #1e1e22; --bg-card: #26262c;
+    --border: #34343c; --text: #ececf1; --text-muted: #9a9aa6;
+    --accent: #7c5dfa; --accent-hover: #9277ff;
   }
-
-  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
   body { background: var(--bg-main); color: var(--text); height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
-
-  header {
-    background: var(--bg-panel);
-    border-bottom: 1px solid var(--border);
-    padding: 10px 18px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    flex-wrap: wrap;
-    z-index: 30;
-  }
-  .brand { font-weight: 700; font-size: 1.15rem; display: flex; align-items: center; gap: 8px; }
+  header { background: var(--bg-panel); border-bottom: 1px solid var(--border); padding: 10px 18px; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; z-index: 30; }
+  .brand { font-weight: 700; font-size: 1.15rem; }
   .tabs { display: flex; gap: 8px; }
-  .tab-btn {
-    background: var(--bg-card);
-    color: var(--text-muted);
-    border: 1px solid var(--border);
-    padding: 8px 16px;
-    border-radius: 8px;
-    cursor: pointer;
-    font-weight: 600;
-    transition: 0.15s;
-  }
+  .tab-btn { background: var(--bg-card); color: var(--text-muted); border: 1px solid var(--border); padding: 8px 16px; border-radius: 8px; cursor: pointer; font-weight: 600; }
   .tab-btn:hover { color: var(--text); border-color: var(--accent); }
   .tab-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
-
   .backup-actions { display: flex; gap: 6px; flex-wrap: wrap; }
-  .small-btn {
-    background: transparent;
-    color: var(--text-muted);
-    border: 1px solid var(--border);
-    padding: 6px 10px;
-    border-radius: 6px;
-    font-size: 0.8rem;
-    cursor: pointer;
-  }
+  .small-btn { background: transparent; color: var(--text-muted); border: 1px solid var(--border); padding: 6px 10px; border-radius: 6px; font-size: 0.8rem; cursor: pointer; }
   .small-btn:hover { color: var(--text); border-color: var(--text-muted); }
-  .obsidian-btn {
-    background: #2b2240;
-    color: #c4b5fd;
-    border: 1px solid var(--accent);
-    font-weight: 600;
-  }
+  .obsidian-btn { background: #2b2240; color: #c4b5fd; border: 1px solid var(--accent); font-weight: 600; }
   .obsidian-btn:hover { background: var(--accent); color: #fff; }
-
   .view { display: none; flex: 1; overflow: hidden; }
   .view.active { display: flex; }
 
-  .sidebar {
-    width: 300px;
-    background: var(--bg-panel);
-    border-right: 1px solid var(--border);
-    display: flex;
-    flex-direction: column;
-    padding: 12px;
-    gap: 8px;
-  }
-  .search-input {
-    background: var(--bg-card);
-    border: 1px solid var(--border);
-    color: var(--text);
-    padding: 8px 10px;
-    border-radius: 6px;
-    font-size: 0.88rem;
-    outline: none;
-  }
-  .new-note-btn {
-    background: var(--accent);
-    color: #fff;
-    border: none;
-    padding: 9px;
-    border-radius: 8px;
-    font-weight: 600;
-    cursor: pointer;
-  }
+  .sidebar { width: 300px; background: var(--bg-panel); border-right: 1px solid var(--border); display: flex; flex-direction: column; padding: 12px; gap: 8px; }
+  .search-input { background: var(--bg-card); border: 1px solid var(--border); color: var(--text); padding: 8px 10px; border-radius: 6px; font-size: 0.88rem; outline: none; }
+  .new-note-btn { background: var(--accent); color: #fff; border: none; padding: 9px; border-radius: 8px; font-weight: 600; cursor: pointer; }
   .new-note-btn:hover { background: var(--accent-hover); }
   .tree-container { overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 2px; }
-
-  .tree-folder-row {
-    padding: 6px 8px;
-    border-radius: 6px;
-    cursor: pointer;
-    color: #d4d4dc;
-    font-weight: 600;
-    font-size: 0.88rem;
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    user-select: none;
-  }
+  .tree-folder-row { padding: 6px 8px; border-radius: 6px; cursor: pointer; color: #d4d4dc; font-weight: 600; font-size: 0.88rem; user-select: none; }
   .tree-folder-row:hover { background: var(--bg-card); }
-  .tree-children {
-    padding-left: 14px;
-    margin-left: 8px;
-    border-left: 1px solid #2e2e36;
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-  }
+  .tree-children { padding-left: 14px; margin-left: 8px; border-left: 1px solid #2e2e36; display: flex; flex-direction: column; gap: 2px; }
   .tree-children.collapsed { display: none; }
-
-  .note-item {
-    padding: 6px 10px;
-    border-radius: 6px;
-    cursor: pointer;
-    color: var(--text-muted);
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 6px;
-    font-size: 0.88rem;
-  }
+  .note-item { padding: 6px 10px; border-radius: 6px; cursor: pointer; color: var(--text-muted); display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 0.88rem; }
   .note-item span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .note-item:hover { background: var(--bg-card); color: var(--text); }
   .note-item.active { background: var(--bg-card); color: #fff; font-weight: 600; border-left: 3px solid var(--accent); }
   .canvas-item { color: #67e8f9; }
-  .del-note { color: #ff6b6b; background: none; border: none; cursor: pointer; font-size: 0.85rem; opacity: 0.5; }
-  .del-note:hover { opacity: 1; }
+  .del-note { color: #ff6b6b; background: none; border: none; cursor: pointer; font-size: 0.85rem; opacity: 0.6; }
 
-  .editor-area {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    padding: 20px 30px;
-    gap: 12px;
-    overflow-y: auto;
-  }
-  .editor-topbar {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 12px;
-    border-bottom: 1px solid var(--border);
-    padding-bottom: 10px;
-  }
-  .note-title-input {
-    flex: 1;
-    background: transparent;
-    border: none;
-    color: #fff;
-    font-size: 1.65rem;
-    font-weight: 700;
-    outline: none;
-  }
-  .mode-toggle {
-    background: var(--bg-card);
-    color: var(--text);
-    border: 1px solid var(--border);
-    padding: 6px 12px;
-    border-radius: 6px;
-    cursor: pointer;
-    font-size: 0.85rem;
-    font-weight: 600;
-  }
-  .mode-toggle:hover { border-color: var(--accent); }
-
-  .note-body-input {
-    flex: 1;
-    background: transparent;
-    border: none;
-    color: var(--text);
-    font-size: 1.02rem;
-    line-height: 1.65;
-    resize: none;
-    outline: none;
-    display: none;
-  }
-  .note-preview {
-    flex: 1;
-    color: var(--text);
-    font-size: 1.04rem;
-    line-height: 1.7;
-    overflow-y: auto;
-    padding-bottom: 40px;
-  }
+  .editor-area { flex: 1; display: flex; flex-direction: column; padding: 20px 30px; gap: 12px; overflow-y: auto; }
+  .editor-topbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; border-bottom: 1px solid var(--border); padding-bottom: 10px; }
+  .note-title-input { flex: 1; background: transparent; border: none; color: #fff; font-size: 1.65rem; font-weight: 700; outline: none; }
+  .mode-toggle { background: var(--bg-card); color: var(--text); border: 1px solid var(--border); padding: 6px 12px; border-radius: 6px; cursor: pointer; font-size: 0.85rem; font-weight: 600; }
+  .note-body-input { flex: 1; background: transparent; border: none; color: var(--text); font-size: 1.02rem; line-height: 1.65; resize: none; outline: none; display: none; }
+  .note-preview { flex: 1; color: var(--text); font-size: 1.04rem; line-height: 1.7; overflow-y: auto; padding-bottom: 40px; }
   .note-preview h1, .note-preview h2, .note-preview h3 { margin: 16px 0 8px; color: #fff; }
   .note-preview img { max-width: 100%; max-height: 520px; border-radius: 8px; margin: 12px 0; display: block; border: 1px solid var(--border); }
   .wiki-link { color: #a78bfa; text-decoration: underline; cursor: pointer; font-weight: 600; }
-  .wiki-link:hover { color: #fff; }
 
-  #view-cards { flex-direction: column; align-items: center; padding: 22px 20px; overflow-y: auto; gap: 18px; }
-
-  .anki-stats-bar {
-    width: 100%;
-    max-width: 680px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    background: var(--bg-panel);
-    border: 1px solid var(--border);
-    padding: 10px 16px;
-    border-radius: 12px;
-    font-size: 0.9rem;
-    flex-wrap: wrap;
-    gap: 8px;
-  }
+  #view-cards { flex-direction: column; align-items: center; padding: 22px 20px; overflow-y: auto; gap: 16px; }
+  .anki-stats-bar { width: 100%; max-width: 680px; display: flex; justify-content: space-between; align-items: center; background: var(--bg-panel); border: 1px solid var(--border); padding: 10px 16px; border-radius: 12px; font-size: 0.9rem; flex-wrap: wrap; gap: 8px; }
   .anki-counts { display: flex; gap: 16px; font-weight: 700; flex-wrap: wrap; }
   .stat-new { color: #60a5fa; }
   .stat-due { color: #fb923c; }
   .stat-learned { color: #4ade80; }
-
-  .card-stage {
-    width: 100%;
-    max-width: 680px;
-    min-height: 270px;
-    background: var(--bg-card);
-    border: 2px solid var(--border);
-    border-radius: 16px;
-    padding: 36px 32px;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    align-items: center;
-    text-align: center;
-    cursor: pointer;
-    position: relative;
-    transition: border-color 0.15s;
-  }
+  .card-stage { width: 100%; max-width: 680px; min-height: 260px; background: var(--bg-card); border: 2px solid var(--border); border-radius: 16px; padding: 36px 32px; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; cursor: pointer; position: relative; }
   .card-stage:hover { border-color: var(--accent); }
-  .card-badge { position: absolute; top: 14px; left: 18px; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--accent-hover); font-weight: 700; }
+  .card-badge { position: absolute; top: 14px; left: 18px; font-size: 0.75rem; color: var(--accent-hover); font-weight: 700; }
   .card-counter { position: absolute; top: 14px; right: 18px; font-size: 0.82rem; color: var(--text-muted); }
   .card-text { font-size: 1.35rem; line-height: 1.55; white-space: pre-wrap; }
   .card-divider { width: 80%; border: none; border-top: 1px solid var(--border); margin: 18px 0; }
   .card-answer-text { font-size: 1.25rem; line-height: 1.55; color: #d8b4fe; white-space: pre-wrap; }
   .card-hint { margin-top: 18px; font-size: 0.85rem; color: var(--text-muted); }
-  .toast-feedback {
-    font-size: 0.88rem;
-    font-weight: 600;
-    color: #c4b5fd;
-    min-height: 22px;
-  }
-
-  .sm2-buttons {
-    display: flex;
-    gap: 10px;
-    width: 100%;
-    max-width: 680px;
-    justify-content: center;
-    flex-wrap: wrap;
-  }
-  .sm2-btn {
-    flex: 1;
-    min-width: 120px;
-    padding: 12px 10px;
-    border-radius: 10px;
-    border: 2px solid transparent;
-    cursor: pointer;
-    font-weight: 700;
-    font-size: 0.95rem;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 3px;
-    transition: transform 0.1s, filter 0.15s;
-    color: #fff;
-  }
-  .sm2-btn:hover { filter: brightness(1.15); transform: translateY(-1px); }
-  .sm2-btn:active { transform: scale(0.97); }
+  .toast-feedback { font-size: 0.9rem; font-weight: 600; color: #c4b5fd; min-height: 22px; }
+  .sm2-buttons { display: flex; gap: 10px; width: 100%; max-width: 680px; justify-content: center; flex-wrap: wrap; }
+  .sm2-btn { flex: 1; min-width: 120px; padding: 12px 10px; border-radius: 10px; border: 2px solid transparent; cursor: pointer; font-weight: 700; font-size: 0.95rem; display: flex; flex-direction: column; align-items: center; gap: 3px; color: #fff; }
   .sm2-btn small { font-size: 0.75rem; font-weight: 500; opacity: 0.9; }
-
   .btn-again { background: #7f1d1d; border-color: #ef4444; }
   .btn-hard  { background: #78350f; border-color: #f59e0b; }
   .btn-good  { background: #14532d; border-color: #22c55e; }
   .btn-easy  { background: #1e3a8a; border-color: #3b82f6; }
-
   .card-controls { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
   .ctrl-btn { background: var(--bg-card); color: var(--text); border: 1px solid var(--border); padding: 8px 16px; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 0.85rem; }
-  .ctrl-btn:hover { border-color: var(--accent); }
   .ctrl-btn.active-filter { background: var(--accent); border-color: var(--accent); color: #fff; }
-
   .add-card-box { width: 100%; max-width: 680px; background: var(--bg-panel); border: 1px solid var(--border); border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
   .add-card-box input { background: var(--bg-card); border: 1px solid var(--border); color: var(--text); padding: 10px 12px; border-radius: 8px; outline: none; }
 
-  #view-canvas {
-    position: relative;
-    background-color: #141416;
-    background-image: radial-gradient(#2c2c34 1.5px, transparent 1.5px);
-    background-size: 24px 24px;
-    overflow: hidden;
-    cursor: grab;
-  }
-  #view-canvas:active { cursor: grabbing; }
-  .canvas-top-bar {
-    position: absolute;
-    top: 14px;
-    left: 14px;
-    z-index: 25;
-    background: var(--bg-panel);
-    border: 1px solid var(--border);
-    padding: 7px 12px;
-    border-radius: 10px;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    box-shadow: 0 6px 20px rgba(0,0,0,0.4);
-  }
-  .canvas-select {
-    background: var(--bg-card);
-    color: var(--text);
-    border: 1px solid var(--border);
-    padding: 5px 10px;
-    border-radius: 6px;
-    font-weight: 600;
-  }
-  .zoom-controls {
-    position: absolute;
-    top: 14px;
-    right: 14px;
-    z-index: 25;
-    background: var(--bg-panel);
-    border: 1px solid var(--border);
-    padding: 6px;
-    border-radius: 10px;
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    box-shadow: 0 6px 20px rgba(0,0,0,0.4);
-  }
-  #canvas-stage {
-    position: absolute;
-    top: 0; left: 0;
-    transform-origin: 0 0;
-  }
-  #canvas-lines {
-    position: absolute;
-    top: 0; left: 0;
-    width: 12000px;
-    height: 12000px;
-    pointer-events: none;
-    overflow: visible;
-    z-index: 4;
-  }
-  .canvas-toolbar {
-    position: absolute;
-    bottom: 16px;
-    left: 50%;
-    transform: translateX(-50%);
-    background: var(--bg-panel);
-    border: 1px solid var(--border);
-    padding: 8px 14px;
-    border-radius: 12px;
-    display: flex;
-    gap: 8px;
-    align-items: center;
-    box-shadow: 0 10px 30px rgba(0,0,0,0.5);
-    z-index: 25;
-    flex-wrap: wrap;
-  }
-  .tool-btn {
-    background: var(--bg-card);
-    color: var(--text);
-    border: 1px solid var(--border);
-    padding: 7px 11px;
-    border-radius: 8px;
-    cursor: pointer;
-    font-size: 0.83rem;
-    font-weight: 600;
-  }
-  .tool-btn:hover { border-color: var(--accent); }
+  #view-canvas { position: relative; background-color: #141416; background-image: radial-gradient(#2c2c34 1.5px, transparent 1.5px); background-size: 24px 24px; overflow: hidden; cursor: grab; }
+  .canvas-top-bar { position: absolute; top: 14px; left: 14px; z-index: 25; background: var(--bg-panel); border: 1px solid var(--border); padding: 7px 12px; border-radius: 10px; display: flex; align-items: center; gap: 8px; }
+  .canvas-select { background: var(--bg-card); color: var(--text); border: 1px solid var(--border); padding: 5px 10px; border-radius: 6px; font-weight: 600; }
+  .zoom-controls { position: absolute; top: 14px; right: 14px; z-index: 25; background: var(--bg-panel); border: 1px solid var(--border); padding: 6px; border-radius: 10px; display: flex; flex-direction: column; gap: 6px; }
+  #canvas-stage { position: absolute; top: 0; left: 0; transform-origin: 0 0; }
+  #canvas-lines { position: absolute; top: 0; left: 0; width: 12000px; height: 12000px; pointer-events: none; overflow: visible; z-index: 4; }
+  .canvas-toolbar { position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%); background: var(--bg-panel); border: 1px solid var(--border); padding: 8px 14px; border-radius: 12px; display: flex; gap: 8px; align-items: center; z-index: 25; flex-wrap: wrap; }
+  .tool-btn { background: var(--bg-card); color: var(--text); border: 1px solid var(--border); padding: 7px 11px; border-radius: 8px; cursor: pointer; font-size: 0.83rem; font-weight: 600; }
   .tool-btn.active-mode { background: var(--accent); border-color: var(--accent); color: #fff; }
-
-  .node {
-    position: absolute;
-    border-radius: 10px;
-    border: 2px solid #454552;
-    background: #232329;
-    color: #fff;
-    cursor: grab;
-    user-select: none;
-    box-shadow: 0 6px 18px rgba(0,0,0,0.4);
-    z-index: 6;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    overflow: hidden;
-  }
-  .node:active { cursor: grabbing; }
+  .node { position: absolute; border-radius: 10px; border: 2px solid #454552; background: #232329; color: #fff; cursor: grab; user-select: none; z-index: 6; display: flex; flex-direction: column; justify-content: center; overflow: hidden; }
   .node.selected { outline: 3px solid #fff; }
-
   .node[data-color="1"] { background: #3b1c22; border-color: #a83244; }
   .node[data-color="2"] { background: #3b2819; border-color: #b86b28; }
   .node[data-color="3"] { background: #3b3319; border-color: #c29b27; }
   .node[data-color="4"] { background: #193829; border-color: #2e9e66; }
   .node[data-color="5"] { background: #18363a; border-color: #2c9aa6; }
   .node[data-color="6"] { background: #2c2142; border-color: #7c5dfa; }
-
-  .node.is-group {
-    z-index: 1;
-    justify-content: flex-start;
-    background: rgba(38, 38, 46, 0.45);
-    box-shadow: none;
-  }
-  .node.is-group[data-color="1"] { background: rgba(59, 28, 34, 0.35); }
-  .node.is-group[data-color="2"] { background: rgba(59, 40, 25, 0.35); }
-  .node.is-group[data-color="3"] { background: rgba(59, 51, 25, 0.35); }
-  .node.is-group[data-color="4"] { background: rgba(25, 56, 41, 0.35); }
-  .node.is-group[data-color="5"] { background: rgba(24, 54, 58, 0.35); }
-  .node.is-group[data-color="6"] { background: rgba(44, 33, 66, 0.35); }
-
-  .node.is-image {
-    padding: 0;
-    background: #1a1a1e;
-    border-color: #363640;
-    z-index: 5;
-  }
-  .node.is-image img {
-    width: 100%;
-    height: 100%;
-    object-fit: contain;
-    display: block;
-    pointer-events: none;
-  }
-  .node-content {
-    padding: 10px 14px;
-    outline: none;
-    font-weight: 600;
-    font-size: 1rem;
-    line-height: 1.4;
-    cursor: text;
-    white-space: pre-wrap;
-    word-break: break-word;
-  }
-  .node-del {
-    position: absolute;
-    top: 4px;
-    right: 4px;
-    width: 20px;
-    height: 20px;
-    border-radius: 50%;
-    background: rgba(224, 82, 82, 0.9);
-    color: #fff;
-    border: none;
-    font-size: 11px;
-    cursor: pointer;
-    display: none;
-    z-index: 10;
-  }
+  .node.is-group { z-index: 1; justify-content: flex-start; background: rgba(38, 38, 46, 0.45); }
+  .node.is-image { padding: 0; background: #1a1a1e; z-index: 5; }
+  .node.is-image img { width: 100%; height: 100%; object-fit: contain; display: block; pointer-events: none; }
+  .node-content { padding: 10px 14px; outline: none; font-weight: 600; font-size: 1rem; line-height: 1.4; cursor: text; white-space: pre-wrap; word-break: break-word; }
+  .node-del { position: absolute; top: 4px; right: 4px; width: 20px; height: 20px; border-radius: 50%; background: #e05252; color: #fff; border: none; font-size: 11px; cursor: pointer; display: none; z-index: 10; }
   .node:hover .node-del { display: block; }
 </style>
 </head>
@@ -464,29 +110,29 @@
 <header>
   <div class="brand">🧠 Filosofia</div>
   <div class="tabs">
-    <button class="tab-btn active" id="tab-notes" onclick="switchTab('notes', this)">Muistiinpanot</button>
-    <button class="tab-btn" id="tab-cards" onclick="switchTab('cards', this)">Kertaa (<span id="card-count-badge">0</span>)</button>
-    <button class="tab-btn" id="tab-canvas" onclick="switchTab('canvas', this)">Käsitekartta</button>
+    <button type="button" class="tab-btn active" id="tab-notes" onclick="switchTab('notes', this)">Muistiinpanot</button>
+    <button type="button" class="tab-btn" id="tab-cards" onclick="switchTab('cards', this)">Kertaa (<span id="card-count-badge">0</span>)</button>
+    <button type="button" class="tab-btn" id="tab-canvas" onclick="switchTab('canvas', this)">Käsitekartta</button>
   </div>
   <div class="backup-actions">
-    <button class="small-btn obsidian-btn" id="btn-folder" onclick="openFolderPicker()" title="Valitse Obsidian-kansio">📂 Tuo Obsidian-kansio</button>
+    <button type="button" class="small-btn obsidian-btn" id="btn-folder" onclick="openFolderPicker()">📂 Tuo Obsidian-kansio</button>
     <input type="file" id="obsidian-folder" style="display:none" webkitdirectory directory multiple onchange="importObsidianFiles(event)">
-    <button class="small-btn" onclick="exportData()" title="Lataa varmuuskopio">Vie tiedot</button>
-    <button class="small-btn" onclick="document.getElementById('import-file').click()" title="Palauta varmuuskopio">Tuo tiedot</button>
+    <button type="button" class="small-btn" onclick="exportData()">Vie tiedot</button>
+    <button type="button" class="small-btn" onclick="document.getElementById('import-file').click()">Tuo tiedot</button>
     <input type="file" id="import-file" style="display:none" accept=".json" onchange="importData(event)">
   </div>
 </header>
 
 <div id="view-notes" class="view active">
   <aside class="sidebar">
-    <button class="new-note-btn" onclick="createNote()">+ Uusi aihe</button>
+    <button type="button" class="new-note-btn" onclick="createNote()">+ Uusi aihe</button>
     <input type="text" id="note-search" class="search-input" placeholder="Etsi kansioista ja aiheista..." oninput="renderTree()">
     <div class="tree-container" id="note-tree"></div>
   </aside>
   <main class="editor-area">
     <div class="editor-topbar">
       <input type="text" id="note-title" class="note-title-input" placeholder="Aiheen otsikko..." oninput="saveCurrentNote()">
-      <button class="mode-toggle" id="edit-mode-btn" onclick="toggleEditMode()">✏️ Muokkaa tekstiä</button>
+      <button type="button" class="mode-toggle" id="edit-mode-btn" onclick="toggleEditMode()">✏️ Muokkaa tekstiä</button>
     </div>
     <div id="note-preview" class="note-preview"></div>
     <textarea id="note-body" class="note-body-input" placeholder="Kirjoita tai liitä muistiinpanot tähän..." oninput="saveCurrentNote()"></textarea>
@@ -496,18 +142,16 @@
 <div id="view-cards" class="view">
   <div class="anki-stats-bar">
     <div class="anki-counts">
-      <span class="stat-new" title="Vielä kertaamattomat uudet kortit">Uudet: <span id="stat-new-count">0</span></span>
-      <span class="stat-due" title="Uudelleen / Vaikea -jonossa kerrattavat kortit">Kerrattavat: <span id="stat-due-count">0</span></span>
-      <span class="stat-learned" title="Hyvä / Helppo -opitut kortit">Opittu: <span id="stat-learned-count">0</span></span>
+      <span class="stat-new">Uudet: <span id="stat-new-count">0</span></span>
+      <span class="stat-due">Kerrattavat: <span id="stat-due-count">0</span></span>
+      <span class="stat-learned">Opittu: <span id="stat-learned-count">0</span></span>
     </div>
     <div style="display:flex; gap:6px;">
-      <button class="ctrl-btn active-filter" id="mode-due-btn" onclick="setStudyMode('due')">SM-2 Jono</button>
-      <button class="ctrl-btn" id="mode-all-btn" onclick="setStudyMode('all')">Selaa kaikkia (<span id="stat-total-count">0</span>)</button>
+      <button type="button" class="ctrl-btn active-filter" id="mode-due-btn" onclick="setStudyMode('due')">SM-2 Jono</button>
+      <button type="button" class="ctrl-btn" id="mode-all-btn" onclick="setStudyMode('all')">Selaa kaikkia (<span id="stat-total-count">0</span>)</button>
     </div>
   </div>
-
   <div class="toast-feedback" id="sm2-toast"></div>
-
   <div class="card-stage" onclick="flipCard()">
     <span class="card-badge" id="card-side-label">KYSYMYS</span>
     <span class="card-counter" id="card-counter">0 / 0</span>
@@ -516,42 +160,26 @@
     <div class="card-answer-text" id="card-answer-display" style="display:none"></div>
     <div class="card-hint" id="card-hint">Klikkaa korttia (tai paina Välilyöntiä) näyttääksesi vastauksen</div>
   </div>
-
   <div id="show-answer-wrap" class="card-controls">
-    <button class="new-note-btn" style="padding:12px 32px; font-size:1rem;" onclick="flipCard()">Näytä vastaus</button>
+    <button type="button" class="new-note-btn" style="padding:12px 32px; font-size:1rem;" onclick="flipCard()">Näytä vastaus</button>
   </div>
-
   <div id="sm2-rating-wrap" class="sm2-buttons" style="display:none">
-    <button type="button" class="sm2-btn btn-again" onclick="rateCardSM2(1)">
-      <span>Uudelleen</span>
-      <small id="lbl-again">Kerrattavat +1</small>
-    </button>
-    <button type="button" class="sm2-btn btn-hard" onclick="rateCardSM2(2)">
-      <span>Vaikea</span>
-      <small id="lbl-hard">Kerrattavat +1</small>
-    </button>
-    <button type="button" class="sm2-btn btn-good" onclick="rateCardSM2(3)">
-      <span>Hyvä</span>
-      <small id="lbl-good">1 pv</small>
-    </button>
-    <button type="button" class="sm2-btn btn-easy" onclick="rateCardSM2(4)">
-      <span>Helppo</span>
-      <small id="lbl-easy">4 pv</small>
-    </button>
+    <button type="button" class="sm2-btn btn-again" onclick="rateCardSM2(1)"><span>Uudelleen</span><small id="lbl-again">Kerrattavat +1</small></button>
+    <button type="button" class="sm2-btn btn-hard" onclick="rateCardSM2(2)"><span>Vaikea</span><small id="lbl-hard">Kerrattavat +1</small></button>
+    <button type="button" class="sm2-btn btn-good" onclick="rateCardSM2(3)"><span>Hyvä</span><small id="lbl-good">1 pv</small></button>
+    <button type="button" class="sm2-btn btn-easy" onclick="rateCardSM2(4)"><span>Helppo</span><small id="lbl-easy">4 pv</small></button>
   </div>
-
   <div class="card-controls">
-    <button class="ctrl-btn" onclick="prevCard()">← Edellinen</button>
-    <button class="ctrl-btn" onclick="nextCard()">Ohita / Seuraava →</button>
-    <button class="ctrl-btn" onclick="resetAllSM2()" title="Nollaa kaikkien korttien SM-2 aikataulu">Nollaa aikataulu</button>
-    <button class="ctrl-btn" style="color:#ff6b6b" onclick="deleteCurrentCard()">Poista kortti</button>
+    <button type="button" class="ctrl-btn" onclick="prevCard()">← Edellinen</button>
+    <button type="button" class="ctrl-btn" onclick="nextCard()">Ohita / Seuraava →</button>
+    <button type="button" class="ctrl-btn" onclick="resetAllSM2()">Nollaa aikataulu</button>
+    <button type="button" class="ctrl-btn" style="color:#ff6b6b" onclick="deleteCurrentCard()">Poista kortti</button>
   </div>
-
   <div class="add-card-box">
     <strong>+ Lisää uusi flashcard</strong>
     <input type="text" id="new-q" placeholder="Kysymys tai käsite">
     <input type="text" id="new-a" placeholder="Vastaus tai selitys">
-    <button class="new-note-btn" onclick="addCard()">Lisää kortti pakkaan</button>
+    <button type="button" class="new-note-btn" onclick="addCard()">Lisää kortti pakkaan</button>
   </div>
 </div>
 
@@ -559,43 +187,36 @@
   <div class="canvas-top-bar">
     <span style="font-size:0.85rem;color:var(--text-muted)">Kartta:</span>
     <select id="canvas-selector" class="canvas-select" onchange="switchCanvas(this.value)"></select>
-    <button class="small-btn" onclick="createNewCanvas()">+ Uusi</button>
+    <button type="button" class="small-btn" onclick="createNewCanvas()">+ Uusi</button>
   </div>
-
   <div class="zoom-controls">
-    <button class="tool-btn" onclick="changeZoom(0.15)" title="Lähennä">+</button>
-    <button class="tool-btn" onclick="fitCanvasToScreen()" title="Sovita koko kartta ruudulle">⛶</button>
-    <button class="tool-btn" onclick="changeZoom(-0.15)" title="Loitonna">−</button>
+    <button type="button" class="tool-btn" onclick="changeZoom(0.15)">+</button>
+    <button type="button" class="tool-btn" onclick="fitCanvasToScreen()">⛶</button>
+    <button type="button" class="tool-btn" onclick="changeZoom(-0.15)">−</button>
   </div>
-
   <div id="canvas-stage">
     <svg id="canvas-lines"></svg>
     <div id="canvas-nodes"></div>
   </div>
-
   <div class="canvas-toolbar">
-    <button class="tool-btn" onclick="addNode('5')">+ Turkoosi</button>
-    <button class="tool-btn" onclick="addNode('4')">+ Vihreä</button>
-    <button class="tool-btn" onclick="addNode('6')">+ Violetti</button>
-    <button class="tool-btn" onclick="addNode('2')">+ Oranssi</button>
-    <button class="tool-btn" onclick="addNode('1')">+ Punainen</button>
-    <button class="tool-btn" onclick="addImageNode()">+ Kuva</button>
-    <button class="tool-btn" id="connect-btn" onclick="toggleConnectMode()">🔗 Yhdistä nuolella</button>
-    <button class="tool-btn" style="color:#ff6b6b" onclick="clearLines()">Poista nuolet</button>
+    <button type="button" class="tool-btn" onclick="addNode('5')">+ Turkoosi</button>
+    <button type="button" class="tool-btn" onclick="addNode('4')">+ Vihreä</button>
+    <button type="button" class="tool-btn" onclick="addNode('6')">+ Violetti</button>
+    <button type="button" class="tool-btn" onclick="addNode('2')">+ Oranssi</button>
+    <button type="button" class="tool-btn" onclick="addNode('1')">+ Punainen</button>
+    <button type="button" class="tool-btn" onclick="addImageNode()">+ Kuva</button>
+    <button type="button" class="tool-btn" id="connect-btn" onclick="toggleConnectMode()">🔗 Yhdistä nuolella</button>
+    <button type="button" class="tool-btn" style="color:#ff6b6b" onclick="clearLines()">Poista nuolet</button>
   </div>
 </div>
 
 <script>
-  const DAY_MS = 24 * 60 * 60 * 1000;
-
-  try {
-    localStorage.removeItem("filosofia_app_v1");
-    localStorage.removeItem("filosofia_app_v2");
-    localStorage.removeItem("filosofia_app_v3");
-  } catch (e) {}
+  const DAY_MS = 86400000;
 
   function ensureCardSM2(card) {
-    if (!card || typeof card !== "object") return { id: "c_" + Date.now(), q: "", a: "", reps: 0, interval: 0, ease: 2.5, due: 0, status: "new" };
+    if (!card || typeof card !== "object") {
+      return { id: "c_" + Date.now(), q: "", a: "", reps: 0, interval: 0, ease: 2.5, due: 0, status: "new" };
+    }
     if (!card.id) card.id = "c_" + Math.random().toString(36).slice(2, 10) + Date.now();
     if (typeof card.reps !== "number") card.reps = 0;
     if (typeof card.interval !== "number") card.interval = 0;
@@ -607,13 +228,9 @@
 
   function getDefaultData() {
     return {
-      notes: [
-        { id: 1, folderPath: "Esimerkki", title: "Etiikka", body: "Valitse yläpalkista 'Tuo Obsidian-kansio' ja osoita tietokoneeltasi pääkansio, jossa .md-muistiinpanosi ja .canvas-tiedostosi ovat." }
-      ],
+      notes: [{ id: 1, folderPath: "Esimerkki", title: "Etiikka", body: "Valitse yläpalkista 'Tuo Obsidian-kansio' ja osoita tietokoneeltasi pääkansio." }],
       cards: [],
-      canvases: {
-        "Pääkartta": { folderPath: "Esimerkki", nodes: [], edges: [] }
-      },
+      canvases: { "Pääkartta": { folderPath: "Esimerkki", nodes: [], edges: [] } },
       images: {}
     };
   }
@@ -622,33 +239,29 @@
   try {
     const saved = localStorage.getItem("filosofia_app_v4");
     if (saved) {
-      const parsed = JSON.parse(saved);
-      if (parsed && typeof parsed === "object") {
+      const p = JSON.parse(saved);
+      if (p && typeof p === "object") {
         state = {
-          notes: Array.isArray(parsed.notes) ? parsed.notes : getDefaultData().notes,
-          cards: Array.isArray(parsed.cards) ? parsed.cards : [],
-          canvases: (parsed.canvases && typeof parsed.canvases === "object") ? parsed.canvases : getDefaultData().canvases,
-          images: (parsed.images && typeof parsed.images === "object") ? parsed.images : {}
+          notes: Array.isArray(p.notes) ? p.notes : getDefaultData().notes,
+          cards: Array.isArray(p.cards) ? p.cards : [],
+          canvases: (p.canvases && typeof p.canvases === "object") ? p.canvases : getDefaultData().canvases,
+          images: (p.images && typeof p.images === "object") ? p.images : {}
         };
       }
     }
   } catch (e) {
-    localStorage.removeItem("filosofia_app_v4");
     state = getDefaultData();
   }
-
   state.cards.forEach(ensureCardSM2);
 
-  let activeNoteId = state.notes[0]?.id || null;
+  let activeNoteId = state.notes[0] ? state.notes[0].id : null;
   let activeCanvasName = Object.keys(state.canvases)[0] || "Pääkartta";
   let isEditMode = false;
   let openFolders = { "Esimerkki": true };
-
   let studyMode = "due";
   let browseIndex = 0;
   let isFlipped = false;
   let toastTimer = null;
-
   let connectMode = false;
   let connectFromId = null;
   let panX = 40, panY = 70, zoom = 0.6;
@@ -658,22 +271,8 @@
       localStorage.setItem("filosofia_app_v4", JSON.stringify(state));
     } catch (err) {
       try {
-        const slimState = {
-          notes: state.notes,
-          cards: state.cards,
-          canvases: Object.fromEntries(
-            Object.entries(state.canvases).map(([k, v]) => [
-              k,
-              {
-                folderPath: v.folderPath,
-                edges: v.edges,
-                nodes: (v.nodes || []).map(n => ({ ...n, img: (n.img && n.img.startsWith("data:")) ? "" : n.img }))
-              }
-            ])
-          ),
-          images: {}
-        };
-        localStorage.setItem("filosofia_app_v4", JSON.stringify(slimState));
+        const slim = { notes: state.notes, cards: state.cards, canvases: state.canvases, images: {} };
+        localStorage.setItem("filosofia_app_v4", JSON.stringify(slim));
       } catch (e2) {}
     }
   }
@@ -692,10 +291,7 @@
     document.getElementById("view-" + tab).classList.add("active");
     if (btn) btn.classList.add("active");
     if (tab === "cards") renderCards();
-    if (tab === "canvas") {
-      renderCanvas();
-      setTimeout(fitCanvasToScreen, 40);
-    }
+    if (tab === "canvas") { renderCanvas(); setTimeout(fitCanvasToScreen, 40); }
   }
 
   function toggleEditMode() {
@@ -703,7 +299,6 @@
     const btn = document.getElementById("edit-mode-btn");
     const preview = document.getElementById("note-preview");
     const textarea = document.getElementById("note-body");
-
     if (isEditMode) {
       btn.textContent = "👁️ Näytä kuvat & linkit";
       preview.style.display = "none";
@@ -734,45 +329,35 @@
   async function importObsidianFiles(e) {
     const fileList = e.target.files;
     if (!fileList || fileList.length === 0) {
-      alert("Selain ei saanut kansiosta yhtään tiedostoa.\n\nVarmista, että valitset kansion jossa on .md- tai .canvas-tiedostoja, ja klikkaa selaimen kysyessä 'Lataa' (Upload).");
+      alert("Selain ei saanut kansiosta yhtään tiedostoa.");
       return;
     }
-
     const files = Array.from(fileList);
     const btnFolder = document.getElementById("btn-folder");
     const origLabel = btnFolder.textContent;
-    btnFolder.textContent = `⏳ Käsitellään (${files.length} tiedostoa)...`;
-
-    let importedNotes = 0;
-    let importedCards = 0;
-    let importedCanvases = 0;
-    let importedImages = 0;
+    btnFolder.textContent = "⏳ Tuodaan...";
+    let importedNotes = 0, importedCards = 0, importedCanvases = 0, importedImages = 0;
 
     try {
       for (const file of files) {
         const relPath = (file.webkitRelativePath || file.name).replace(/\\/g, "/");
         if (relPath.includes("/.obsidian/")) continue;
-        if (/\.(png|jpe?g|gif|webp|svg|bmp|avif)$/i.test(file.name) && file.size < 10 * 1024 * 1024) {
+        if (/\.(png|jpe?g|gif|webp|svg|bmp|avif)$/i.test(file.name) && file.size < 10485760) {
           const dataUrl = await fileToDataUrl(file);
           if (dataUrl) {
             state.images[file.name.toLowerCase()] = dataUrl;
             state.images[relPath.toLowerCase()] = dataUrl;
-            const withoutRoot = relPath.split("/").slice(1).join("/").toLowerCase();
-            if (withoutRoot) state.images[withoutRoot] = dataUrl;
             importedImages++;
           }
         }
       }
-
       if (state.notes.length === 1 && state.notes[0].folderPath === "Esimerkki") {
         state.notes = [];
         state.canvases = {};
       }
-
       for (const file of files) {
         const relPath = (file.webkitRelativePath || file.name).replace(/\\/g, "/");
         if (relPath.includes("/.obsidian/")) continue;
-
         const parts = relPath.split("/");
         const folderPath = parts.length > 1 ? parts.slice(0, -1).join("/") : "Pääkansio";
         openFolders[parts[0]] = true;
@@ -781,20 +366,14 @@
           const text = await file.text();
           const title = file.name.replace(/\.md$/i, "");
           const existing = state.notes.find(n => n.title.toLowerCase() === title.toLowerCase() && n.folderPath === folderPath);
-          if (existing) {
-            existing.body = text;
-          } else {
-            state.notes.push({ id: Date.now() + Math.random(), folderPath, title, body: text });
-          }
+          if (existing) existing.body = text;
+          else state.notes.push({ id: Date.now() + Math.random(), folderPath, title, body: text });
           importedNotes++;
 
           text.split("\n").forEach(line => {
-            const trimmed = line.trim();
-            if (/^(const|let|var|function|return|if|else|<)/i.test(trimmed)) return;
-            const match = trimmed.match(/^[-*]?\s*(.+?)\s*(?:::|>>)\s*(.+)$/);
+            const match = line.trim().match(/^[-*]?\s*(.+?)\s*(?:::|>>)\s*(.+)$/);
             if (match) {
-              const q = match[1].trim();
-              const a = match[2].trim();
+              const q = match[1].trim(), a = match[2].trim();
               if (q && a && !state.cards.some(c => c.q === q && c.a === a)) {
                 state.cards.push(ensureCardSM2({ q, a }));
                 importedCards++;
@@ -807,109 +386,41 @@
           try {
             const canvasData = JSON.parse(await file.text());
             const canvasTitle = file.name.replace(/\.canvas$/i, "");
-            const nodes = [];
-            const edges = [];
-
+            const nodes = [], edges = [];
             let minX = 0, minY = 0;
             if (Array.isArray(canvasData.nodes) && canvasData.nodes.length > 0) {
               minX = Math.min(...canvasData.nodes.map(n => n.x || 0));
               minY = Math.min(...canvasData.nodes.map(n => n.y || 0));
             }
-
-            if (Array.isArray(canvasData.nodes)) {
-              canvasData.nodes.forEach((n, idx) => {
-                let text = n.text || n.label || "";
-                let imgSrc = "";
-                let isImageNode = false;
-                const isGroupNode = n.type === "group";
-
-                if (n.type === "file" && n.file) {
-                  const cleanFile = decodeURIComponent(n.file).replace(/\\/g, "/");
-                  const fileNameOnly = cleanFile.split("/").pop().toLowerCase();
-                  if (/\.(png|jpe?g|gif|webp|svg|bmp|avif)$/i.test(fileNameOnly)) {
-                    imgSrc = state.images[cleanFile.toLowerCase()] || state.images[fileNameOnly] || "";
-                    isImageNode = true;
-                    text = "";
-                  } else {
-                    text = cleanFile.split("/").pop().replace(/\.md$/i, "");
-                  }
-                } else if (n.type === "link" && n.url) {
-                  if (/\.(png|jpe?g|gif|webp|svg)/i.test(n.url)) {
-                    imgSrc = n.url;
-                    isImageNode = true;
-                  } else {
-                    text = n.url;
-                  }
-                }
-
-                const base64Match = text.match(/!\[[^\]]*\]\((data:image\/[^)]+)\)/);
-                if (base64Match) {
-                  imgSrc = base64Match[1];
-                  text = text.replace(base64Match[0], "").trim();
-                  if (!text) isImageNode = true;
-                }
-                const wikiImgMatch = text.match(/!\[\[([^\]]+\.(?:png|jpe?g|gif|webp|svg|bmp|avif))\]\]/i);
-                if (wikiImgMatch) {
-                  const k = wikiImgMatch[1].split("|")[0].split("/").pop().trim().toLowerCase();
-                  if (state.images[k]) imgSrc = state.images[k];
-                  text = text.replace(wikiImgMatch[0], "").trim();
-                  if (!text) isImageNode = true;
-                }
-
-                text = text.replace(/^#+\s*/gm, "").trim();
-
-                nodes.push({
-                  id: n.id || ("obs_" + Date.now() + "_" + idx),
-                  x: Math.round((n.x || 0) - minX + 40),
-                  y: Math.round((n.y || 0) - minY + 40),
-                  w: n.width || (isImageNode ? 260 : 240),
-                  h: n.height || (isImageNode ? 180 : 60),
-                  color: String(n.color || "5"),
-                  text,
-                  img: imgSrc,
-                  isImage: isImageNode,
-                  isGroup: isGroupNode
-                });
+            (canvasData.nodes || []).forEach((n, idx) => {
+              let text = (n.text || n.label || "").replace(/^#+\s*/gm, "").trim();
+              let imgSrc = "", isImageNode = false;
+              if (n.type === "file" && n.file) {
+                const fn = decodeURIComponent(n.file).split("/").pop().toLowerCase();
+                if (/\.(png|jpe?g|gif|webp|svg|bmp|avif)$/i.test(fn)) { imgSrc = state.images[fn] || ""; isImageNode = true; text = ""; }
+                else text = fn.replace(/\.md$/i, "");
+              }
+              nodes.push({
+                id: n.id || ("obs_" + Date.now() + "_" + idx),
+                x: Math.round((n.x || 0) - minX + 40), y: Math.round((n.y || 0) - minY + 40),
+                w: n.width || 240, h: n.height || 60, color: String(n.color || "5"),
+                text, img: imgSrc, isImage: isImageNode, isGroup: n.type === "group"
               });
-            }
-
-            if (Array.isArray(canvasData.edges)) {
-              canvasData.edges.forEach(edge => {
-                if (edge.fromNode && edge.toNode) {
-                  edges.push({
-                    from: edge.fromNode,
-                    to: edge.toNode,
-                    fromSide: edge.fromSide || "",
-                    toSide: edge.toSide || "",
-                    fromEnd: edge.fromEnd || "none",
-                    toEnd: edge.toEnd || "arrow",
-                    label: edge.label || ""
-                  });
-                }
-              });
-            }
-
-            const uniqueName = state.canvases[canvasTitle] ? `${canvasTitle} (${folderPath.split("/").pop()})` : canvasTitle;
-            state.canvases[uniqueName] = { folderPath, nodes, edges };
-            activeCanvasName = uniqueName;
+            });
+            (canvasData.edges || []).forEach(edge => {
+              if (edge.fromNode && edge.toNode) {
+                edges.push({ from: edge.fromNode, to: edge.toNode, fromSide: edge.fromSide || "", toSide: edge.toSide || "", fromEnd: edge.fromEnd || "none", toEnd: edge.toEnd || "arrow", label: edge.label || "" });
+              }
+            });
+            state.canvases[canvasTitle] = { folderPath, nodes, edges };
+            activeCanvasName = canvasTitle;
             importedCanvases++;
-          } catch (err) {
-            console.warn("Canvas-luku epäonnistui:", file.name, err);
-          }
+          } catch (err) {}
         }
       }
-
-      if (state.notes.length > 0 && !state.notes.some(n => n.id === activeNoteId)) {
-        activeNoteId = state.notes[0].id;
-      }
-      saveState();
-      renderTree();
-      renderCards();
-      renderCanvas();
-
-      alert(`Tuonti valmis (kansiossa oli ${files.length} tiedostoa):\n• ${importedNotes} muistiinpanoa (.md)\n• ${importedCanvases} käsitekarttaa (.canvas)\n• ${importedImages} kuvaa\n• ${importedCards} uutta SM-2 korttia`);
-    } catch (err) {
-      alert("Virhe tuonnissa: " + err.message);
+      if (state.notes.length > 0 && !state.notes.some(n => n.id === activeNoteId)) activeNoteId = state.notes[0].id;
+      saveState(); renderTree(); renderCards(); renderCanvas();
+      alert("Tuonti valmis: " + importedNotes + " muistiinpanoa, " + importedCanvases + " karttaa, " + importedCards + " korttia.");
     } finally {
       btnFolder.textContent = origLabel;
     }
@@ -917,19 +428,15 @@
 
   function renderTree() {
     const container = document.getElementById("note-tree");
-    const query = (document.getElementById("note-search")?.value || "").toLowerCase();
+    const query = (document.getElementById("note-search").value || "").toLowerCase();
     container.innerHTML = "";
-
     const root = { folders: {}, notes: [], canvases: [] };
 
     state.notes.forEach(n => {
-      if (query && !n.title.toLowerCase().includes(query) && !n.body.toLowerCase().includes(query) && !(n.folderPath || "").toLowerCase().includes(query)) return;
+      if (query && !n.title.toLowerCase().includes(query) && !n.body.toLowerCase().includes(query)) return;
       const parts = (n.folderPath || "Muut").split("/").filter(Boolean);
       let curr = root;
-      parts.forEach(p => {
-        if (!curr.folders[p]) curr.folders[p] = { folders: {}, notes: [], canvases: [] };
-        curr = curr.folders[p];
-      });
+      parts.forEach(p => { if (!curr.folders[p]) curr.folders[p] = { folders: {}, notes: [], canvases: [] }; curr = curr.folders[p]; });
       curr.notes.push(n);
     });
 
@@ -937,54 +444,39 @@
       if (query && !cName.toLowerCase().includes(query)) return;
       const parts = (cObj.folderPath || "Käsitekartat").split("/").filter(Boolean);
       let curr = root;
-      parts.forEach(p => {
-        if (!curr.folders[p]) curr.folders[p] = { folders: {}, notes: [], canvases: [] };
-        curr = curr.folders[p];
-      });
+      parts.forEach(p => { if (!curr.folders[p]) curr.folders[p] = { folders: {}, notes: [], canvases: [] }; curr = curr.folders[p]; });
       curr.canvases.push(cName);
     });
 
     function buildNodeDOM(node, pathPrefix, parentEl) {
-      Object.keys(node.folders).sort((a, b) => a.localeCompare(b, "fi")).forEach(fName => {
-        const fullPath = pathPrefix ? `${pathPrefix}/${fName}` : fName;
+      Object.keys(node.folders).sort().forEach(fName => {
+        const fullPath = pathPrefix ? pathPrefix + "/" + fName : fName;
         const isOpen = !!openFolders[fullPath] || !!query;
-
         const row = document.createElement("div");
         row.className = "tree-folder-row";
-        row.innerHTML = `<span>${isOpen ? "▼" : "▶"} 📁 ${fName}</span>`;
-        row.onclick = () => {
-          openFolders[fullPath] = !openFolders[fullPath];
-          renderTree();
-        };
-
+        row.textContent = (isOpen ? "▼ 📁 " : "▶ 📁 ") + fName;
+        row.onclick = () => { openFolders[fullPath] = !openFolders[fullPath]; renderTree(); };
         const childrenBox = document.createElement("div");
         childrenBox.className = "tree-children" + (isOpen ? "" : " collapsed");
-
         parentEl.appendChild(row);
         parentEl.appendChild(childrenBox);
         buildNodeDOM(node.folders[fName], fullPath, childrenBox);
       });
-
-      node.canvases.sort((a, b) => a.localeCompare(b, "fi")).forEach(cName => {
+      node.canvases.sort().forEach(cName => {
         const item = document.createElement("div");
         item.className = "note-item canvas-item";
-        item.innerHTML = `<span>🗺️ ${cName}</span>`;
-        item.onclick = () => {
-          activeCanvasName = cName;
-          switchTab("canvas", document.getElementById("tab-canvas"));
-        };
+        item.innerHTML = "<span>🗺️ " + cName + "</span>";
+        item.onclick = () => { activeCanvasName = cName; switchTab("canvas", document.getElementById("tab-canvas")); };
         parentEl.appendChild(item);
       });
-
-      node.notes.sort((a, b) => a.title.localeCompare(b.title, "fi")).forEach(n => {
+      node.notes.sort((a, b) => a.title.localeCompare(b.title)).forEach(n => {
         const item = document.createElement("div");
         item.className = "note-item" + (n.id === activeNoteId ? " active" : "");
-        item.innerHTML = `<span>📄 ${n.title || "Nimetön"}</span><button class="del-note" onclick="deleteNote(event, ${n.id})">✕</button>`;
-        item.onclick = () => selectNote(n.id);
+        item.innerHTML = "<span>📄 " + (n.title || "Nimetön") + "</span><button type='button' class='del-note' onclick='deleteNote(event," + n.id + ")'>✕</button>";
+        item.onclick = () => { activeNoteId = n.id; renderTree(); };
         parentEl.appendChild(item);
       });
     }
-
     buildNodeDOM(root, "", container);
 
     const current = state.notes.find(n => n.id === activeNoteId);
@@ -1000,61 +492,24 @@
       preview.innerHTML = "<p style='color:var(--text-muted)'>Valitse muistiinpano vasemmalta kansiopuusta.</p>";
       return;
     }
-
-    let html = current.body
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;");
-
-    html = html.replace(/!\[([^\]]*)\]\(([^)]+)\)/g, (m, alt, src) => {
-      let resolved = src.trim();
-      if (!resolved.startsWith("data:") && !resolved.startsWith("http")) {
-        const key = decodeURIComponent(resolved).split("/").pop().toLowerCase();
-        if (state.images[key]) resolved = state.images[key];
-      }
-      return `<img src="${resolved}" alt="${alt}">`;
-    });
-
+    let html = current.body.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
     html = html.replace(/!\[\[([^\]]+)\]\]/g, (m, fname) => {
       const key = fname.split("|")[0].split("/").pop().trim().toLowerCase();
-      if (state.images[key]) return `<img src="${state.images[key]}" alt="${key}">`;
-      return `<span style="color:var(--text-muted)">[Kuva: ${fname}]</span>`;
+      return state.images[key] ? "<img src='" + state.images[key] + "'>" : "<span>[Kuva: " + fname + "]</span>";
     });
-
     html = html.replace(/\[\[([^\]]+)\]\]/g, (m, target) => {
       const clean = target.split("|")[0].trim();
       const label = target.split("|")[1] || clean;
-      return `<span class="wiki-link" onclick="openNoteByTitle('${clean.replace(/'/g, "\\'")}')">${label}</span>`;
+      return "<span class='wiki-link' onclick='openNoteByTitle(\"" + clean.replace(/"/g, "&quot;") + "\")'>" + label + "</span>";
     });
-
-    html = html.replace(/^### (.+)$/gm, "<h3>$1</h3>");
-    html = html.replace(/^## (.+)$/gm, "<h2>$1</h2>");
-    html = html.replace(/^# (.+)$/gm, "<h1>$1</h1>");
-    html = html.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
-    html = html.replace(/\n/g, "<br>");
-
+    html = html.replace(/^### (.+)$/gm, "<h3>$1</h3>").replace(/^## (.+)$/gm, "<h2>$1</h2>").replace(/^# (.+)$/gm, "<h1>$1</h1>");
+    html = html.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>").replace(/\n/g, "<br>");
     preview.innerHTML = html;
   }
 
   function openNoteByTitle(title) {
     const found = state.notes.find(n => n.title.toLowerCase() === title.toLowerCase());
-    if (found) {
-      activeNoteId = found.id;
-      const parts = (found.folderPath || "").split("/");
-      let acc = "";
-      parts.forEach(p => {
-        acc = acc ? `${acc}/${p}` : p;
-        openFolders[acc] = true;
-      });
-      renderTree();
-    } else {
-      alert(`Muistiinpanoa "${title}" ei löytynyt.`);
-    }
-  }
-
-  function selectNote(id) {
-    activeNoteId = id;
-    renderTree();
+    if (found) { activeNoteId = found.id; renderTree(); }
   }
 
   function createNote() {
@@ -1062,8 +517,7 @@
     state.notes.unshift({ id: newId, folderPath: "Omat muistiinpanot", title: "Uusi aihe", body: "" });
     openFolders["Omat muistiinpanot"] = true;
     activeNoteId = newId;
-    saveState();
-    renderTree();
+    saveState(); renderTree();
   }
 
   function saveCurrentNote() {
@@ -1071,92 +525,34 @@
     if (!current) return;
     current.title = document.getElementById("note-title").value;
     current.body = document.getElementById("note-body").value;
-    saveState();
-    renderTree();
+    saveState(); renderTree();
   }
 
   function deleteNote(e, id) {
     e.stopPropagation();
     state.notes = state.notes.filter(n => n.id !== id);
-    if (activeNoteId === id) activeNoteId = state.notes[0]?.id || null;
-    saveState();
-    renderTree();
+    if (activeNoteId === id) activeNoteId = state.notes[0] ? state.notes[0].id : null;
+    saveState(); renderTree();
   }
 
   function calcSM2Next(card, quality) {
-    let reps = card.reps || 0;
-    let interval = card.interval || 0;
-    let ease = card.ease || 2.5;
-    let nextDue = 0;
-    let label = "";
-    let status = "review";
-
-    if (quality === 1) {
-      reps = 0;
-      interval = 0;
-      ease = Math.max(1.3, ease - 0.2);
-      nextDue = Date.now();
-      label = "Uudelleen";
-      status = "learning";
-    } else if (quality === 2) {
-      reps = 0;
-      interval = 0.5;
-      ease = Math.max(1.3, ease - 0.15);
-      nextDue = Date.now();
-      label = "Vaikea";
-      status = "learning";
-    } else if (quality === 3) {
-      if (reps === 0) {
-        interval = 1;
-      } else if (reps === 1) {
-        interval = 6;
-      } else {
-        interval = Math.round(interval * ease);
-      }
-      reps += 1;
-      nextDue = Date.now() + interval * DAY_MS;
-      label = formatIntervalDays(interval);
-      status = "review";
-    } else if (quality === 4) {
-      ease = ease + 0.15;
-      if (reps === 0) {
-        interval = 4;
-      } else if (reps === 1) {
-        interval = 8;
-      } else {
-        interval = Math.round(interval * ease * 1.3);
-      }
-      reps += 1;
-      nextDue = Date.now() + interval * DAY_MS;
-      label = formatIntervalDays(interval);
-      status = "review";
-    }
-
+    let reps = card.reps || 0, interval = card.interval || 0, ease = card.ease || 2.5, nextDue = 0, label = "", status = "review";
+    if (quality === 1) { reps = 0; interval = 0; ease = Math.max(1.3, ease - 0.2); nextDue = Date.now(); label = "Uudelleen"; status = "learning"; }
+    else if (quality === 2) { reps = 0; interval = 0.5; ease = Math.max(1.3, ease - 0.15); nextDue = Date.now(); label = "Vaikea"; status = "learning"; }
+    else if (quality === 3) { interval = reps === 0 ? 1 : (reps === 1 ? 6 : Math.round(interval * ease)); reps += 1; nextDue = Date.now() + interval * DAY_MS; label = interval + " pv"; status = "review"; }
+    else if (quality === 4) { ease += 0.15; interval = reps === 0 ? 4 : (reps === 1 ? 8 : Math.round(interval * ease * 1.3)); reps += 1; nextDue = Date.now() + interval * DAY_MS; label = interval + " pv"; status = "review"; }
     return { reps, interval, ease, due: nextDue, label, status };
-  }
-
-  function formatIntervalDays(days) {
-    if (days < 1) return Math.round(days * 24) + " t";
-    if (days < 30) return Math.round(days) + " pv";
-    if (days < 365) return (days / 30).toFixed(1).replace(".0", "") + " kk";
-    return (days / 365).toFixed(1).replace(".0", "") + " v";
   }
 
   function getDueQueue() {
     const now = Date.now() + 2000;
-    return state.cards
-      .filter(c => (c.due || 0) <= now)
-      .sort((a, b) => (a.due || 0) - (b.due || 0));
+    return state.cards.filter(c => (c.due || 0) <= now).sort((a, b) => (a.due || 0) - (b.due || 0));
   }
 
-  function getActiveCardList() {
-    return studyMode === "due" ? getDueQueue() : state.cards;
-  }
+  function getActiveCardList() { return studyMode === "due" ? getDueQueue() : state.cards; }
 
   function setStudyMode(mode) {
-    studyMode = mode;
-    browseIndex = 0;
-    isFlipped = false;
+    studyMode = mode; browseIndex = 0; isFlipped = false;
     document.getElementById("mode-due-btn").classList.toggle("active-filter", mode === "due");
     document.getElementById("mode-all-btn").classList.toggle("active-filter", mode === "all");
     renderCards();
@@ -1167,9 +563,7 @@
     const newCount = state.cards.filter(c => c.status === "new").length;
     const dueCount = state.cards.filter(c => c.status !== "new" && (c.due || 0) <= now).length;
     const learnedCount = state.cards.filter(c => c.reps > 0 && (c.due || 0) > now).length;
-    const totalDue = newCount + dueCount;
-
-    document.getElementById("card-count-badge").textContent = totalDue;
+    document.getElementById("card-count-badge").textContent = newCount + dueCount;
     document.getElementById("stat-new-count").textContent = newCount;
     document.getElementById("stat-due-count").textContent = dueCount;
     document.getElementById("stat-learned-count").textContent = learnedCount;
@@ -1187,15 +581,10 @@
 
     if (queue.length === 0) {
       label.textContent = "VALMIS";
-      display.textContent = state.cards.length === 0
-        ? "Ei kortteja vielä. Lisää ensimmäinen kortti alta!"
-        : `🎉 Kaikki tänään erääntyvät kortit on kerrattu!\nOpittu yhteensä: ${learnedCount} / ${state.cards.length} korttia.\n\nVoit vaihtaa yläpalkista 'Selaa kaikkia' tai palata myöhemmin.`;
-      answerDisplay.style.display = "none";
-      divider.style.display = "none";
-      hint.style.display = "none";
-      showBtnWrap.style.display = "none";
-      sm2Wrap.style.display = "none";
-      counter.textContent = `Opittu: ${learnedCount} / ${state.cards.length}`;
+      display.textContent = state.cards.length === 0 ? "Ei kortteja vielä. Lisää kortti alta!" : "Kaikki erääntyvät kortit on kerrattu!";
+      answerDisplay.style.display = "none"; divider.style.display = "none"; hint.style.display = "none";
+      showBtnWrap.style.display = "none"; sm2Wrap.style.display = "none";
+      counter.textContent = "Opittu: " + learnedCount + " / " + state.cards.length;
       return;
     }
 
@@ -1204,121 +593,60 @@
     if (browseIndex < 0) browseIndex = queue.length - 1;
 
     const c = queue[browseIndex];
-    let statusTag = "UUSI KORTTI";
-    if (c.status === "learning") statusTag = "KERRATTAVA (UUDELLEEN / VAIKEA)";
-    else if (c.reps > 0) statusTag = `OPITTU (${c.reps}×) • KERROIN ${c.ease.toFixed(2)}`;
-
-    label.textContent = statusTag;
-    counter.textContent = studyMode === "due" ? `Jäljellä: ${queue.length} • Opittu: ${learnedCount}` : `${browseIndex + 1} / ${queue.length}`;
+    label.textContent = c.status === "learning" ? "KERRATTAVA" : (c.reps > 0 ? "OPITTU (" + c.reps + "×)" : "UUSI KORTTI");
+    counter.textContent = studyMode === "due" ? "Jäljellä: " + queue.length : (browseIndex + 1) + " / " + queue.length;
     display.textContent = c.q;
 
     if (isFlipped) {
-      divider.style.display = "block";
-      answerDisplay.style.display = "block";
-      answerDisplay.textContent = c.a;
-      hint.style.display = "none";
-      showBtnWrap.style.display = "none";
-      sm2Wrap.style.display = "flex";
-
-      document.getElementById("lbl-again").textContent = "Kerrattavat +1";
-      document.getElementById("lbl-hard").textContent  = "Kerrattavat +1";
-      document.getElementById("lbl-good").textContent  = calcSM2Next(c, 3).label;
-      document.getElementById("lbl-easy").textContent  = calcSM2Next(c, 4).label;
+      divider.style.display = "block"; answerDisplay.style.display = "block"; answerDisplay.textContent = c.a;
+      hint.style.display = "none"; showBtnWrap.style.display = "none"; sm2Wrap.style.display = "flex";
+      document.getElementById("lbl-good").textContent = calcSM2Next(c, 3).label;
+      document.getElementById("lbl-easy").textContent = calcSM2Next(c, 4).label;
     } else {
-      divider.style.display = "none";
-      answerDisplay.style.display = "none";
-      hint.style.display = "block";
-      showBtnWrap.style.display = "flex";
-      sm2Wrap.style.display = "none";
+      divider.style.display = "none"; answerDisplay.style.display = "none";
+      hint.style.display = "block"; showBtnWrap.style.display = "flex"; sm2Wrap.style.display = "none";
     }
   }
 
-  function flipCard() {
-    const queue = getActiveCardList();
-    if (!queue.length) return;
-    isFlipped = !isFlipped;
-    renderCards();
-  }
+  function flipCard() { if (!getActiveCardList().length) return; isFlipped = !isFlipped; renderCards(); }
 
   function rateCardSM2(quality) {
     const queue = getActiveCardList();
     if (!queue.length) return;
     const card = queue[browseIndex];
-    const updated = calcSM2Next(card, quality);
-
-    card.reps = updated.reps;
-    card.interval = updated.interval;
-    card.ease = updated.ease;
-    card.due = updated.due;
-    card.status = updated.status;
-
-    if (quality === 1 || quality === 2) {
-      state.cards = state.cards.filter(c => c !== card);
-      state.cards.push(card);
-    }
-
-    const labels = {
-      1: "🔴 Merkitty: Uudelleen (Kerrattavat +1)",
-      2: "🟠 Merkitty: Vaikea (Kerrattavat +1)",
-      3: `🟢 Merkitty: Hyvä (Opittu • seuraava kertaus: ${updated.label})`,
-      4: `🔵 Merkitty: Helppo (Opittu • seuraava kertaus: ${updated.label})`
-    };
-    showToast(labels[quality] || "");
-
+    const u = calcSM2Next(card, quality);
+    card.reps = u.reps; card.interval = u.interval; card.ease = u.ease; card.due = u.due; card.status = u.status;
+    if (quality === 1 || quality === 2) { state.cards = state.cards.filter(c => c !== card); state.cards.push(card); }
+    const msgs = { 1: "🔴 Uudelleen (Kerrattavat +1)", 2: "🟠 Vaikea (Kerrattavat +1)", 3: "🟢 Hyvä (Opittu • " + u.label + ")", 4: "🔵 Helppo (Opittu • " + u.label + ")" };
+    showToast(msgs[quality] || "");
     isFlipped = false;
     if (studyMode === "all") browseIndex++;
-    saveState();
-    renderCards();
+    saveState(); renderCards();
   }
 
   function nextCard() {
     isFlipped = false;
     if (studyMode === "due") {
-      const queue = getDueQueue();
-      if (queue.length > 1) {
-        const first = queue[0];
-        first.due = Date.now();
-        state.cards = state.cards.filter(c => c !== first);
-        state.cards.push(first);
-      }
-    } else {
-      browseIndex++;
-    }
+      const q = getDueQueue();
+      if (q.length > 1) { const first = q[0]; first.due = Date.now(); state.cards = state.cards.filter(c => c !== first); state.cards.push(first); }
+    } else browseIndex++;
     renderCards();
   }
 
-  function prevCard() {
-    isFlipped = false;
-    if (studyMode === "all") browseIndex--;
-    renderCards();
-  }
+  function prevCard() { isFlipped = false; if (studyMode === "all") browseIndex--; renderCards(); }
 
   function addCard() {
-    const q = document.getElementById("new-q").value.trim();
-    const a = document.getElementById("new-a").value.trim();
+    const q = document.getElementById("new-q").value.trim(), a = document.getElementById("new-a").value.trim();
     if (!q || !a) return;
     state.cards.push(ensureCardSM2({ q, a }));
-    document.getElementById("new-q").value = "";
-    document.getElementById("new-a").value = "";
-    isFlipped = false;
-    saveState();
-    renderCards();
+    document.getElementById("new-q").value = ""; document.getElementById("new-a").value = "";
+    isFlipped = false; saveState(); renderCards();
   }
 
   function resetAllSM2() {
-    if (!state.cards.length) return;
-    if (!confirm("Haluatko nollata kaikkien korttien SM-2 kertausaikataulun ja aloittaa pakan alusta?")) return;
-    state.cards.forEach(c => {
-      c.reps = 0;
-      c.interval = 0;
-      c.ease = 2.5;
-      c.due = 0;
-      c.status = "new";
-    });
-    browseIndex = 0;
-    isFlipped = false;
-    saveState();
-    renderCards();
+    if (!state.cards.length || !confirm("Nollataanko SM-2 aikataulu?")) return;
+    state.cards.forEach(c => { c.reps = 0; c.interval = 0; c.ease = 2.5; c.due = 0; c.status = "new"; });
+    browseIndex = 0; isFlipped = false; saveState(); renderCards();
   }
 
   function deleteCurrentCard() {
@@ -1326,239 +654,105 @@
     if (!queue.length) return;
     const target = queue[browseIndex];
     state.cards = state.cards.filter(c => c !== target);
-    isFlipped = false;
-    saveState();
-    renderCards();
+    isFlipped = false; saveState(); renderCards();
   }
-
-  window.addEventListener("keydown", (e) => {
-    if (!document.getElementById("view-cards").classList.contains("active")) return;
-    if (document.activeElement.tagName === "INPUT" || document.activeElement.tagName === "TEXTAREA") return;
-    if (e.code === "Space") {
-      e.preventDefault();
-      if (!isFlipped) flipCard();
-    } else if (isFlipped && ["1", "2", "3", "4"].includes(e.key)) {
-      rateCardSM2(Number(e.key));
-    }
-  });
 
   function getActiveCanvas() {
     if (!state.canvases[activeCanvasName]) {
-      const keys = Object.keys(state.canvases);
-      activeCanvasName = keys[0] || "Pääkartta";
-      if (!state.canvases[activeCanvasName]) {
-        state.canvases[activeCanvasName] = { folderPath: "Omat", nodes: [], edges: [] };
-      }
+      activeCanvasName = Object.keys(state.canvases)[0] || "Pääkartta";
+      if (!state.canvases[activeCanvasName]) state.canvases[activeCanvasName] = { folderPath: "Omat", nodes: [], edges: [] };
     }
     return state.canvases[activeCanvasName];
   }
 
-  function switchCanvas(name) {
-    activeCanvasName = name;
-    renderCanvas();
-    fitCanvasToScreen();
-  }
+  function switchCanvas(name) { activeCanvasName = name; renderCanvas(); fitCanvasToScreen(); }
 
   function createNewCanvas() {
     const name = prompt("Uuden käsitekartan nimi:");
     if (!name) return;
     state.canvases[name] = { folderPath: "Omat", nodes: [], edges: [] };
-    activeCanvasName = name;
-    saveState();
-    renderCanvas();
+    activeCanvasName = name; saveState(); renderCanvas();
   }
 
-  function applyCanvasTransform() {
-    const stage = document.getElementById("canvas-stage");
-    stage.style.transform = `translate(${panX}px, ${panY}px) scale(${zoom})`;
-  }
-
-  function changeZoom(delta) {
-    zoom = Math.min(2.5, Math.max(0.15, zoom + delta));
-    applyCanvasTransform();
-  }
+  function applyCanvasTransform() { document.getElementById("canvas-stage").style.transform = "translate(" + panX + "px," + panY + "px) scale(" + zoom + ")"; }
+  function changeZoom(delta) { zoom = Math.min(2.5, Math.max(0.15, zoom + delta)); applyCanvasTransform(); }
 
   function fitCanvasToScreen() {
-    const c = getActiveCanvas();
-    const view = document.getElementById("view-canvas");
-    if (!c.nodes || !c.nodes.length) {
-      panX = 40; panY = 70; zoom = 1;
-      applyCanvasTransform();
-      return;
-    }
-    const minX = Math.min(...c.nodes.map(n => n.x));
-    const minY = Math.min(...c.nodes.map(n => n.y));
-    const maxX = Math.max(...c.nodes.map(n => n.x + (n.w || 250)));
-    const maxY = Math.max(...c.nodes.map(n => n.y + (n.h || 120)));
-    const contentW = Math.max(300, maxX - minX);
-    const contentH = Math.max(200, maxY - minY);
-
-    const scaleX = (view.clientWidth - 90) / contentW;
-    const scaleY = (view.clientHeight - 140) / contentH;
-    zoom = Math.min(1, Math.max(0.18, Math.min(scaleX, scaleY)));
-    panX = Math.round(45 - minX * zoom);
-    panY = Math.round(70 - minY * zoom);
+    const c = getActiveCanvas(), view = document.getElementById("view-canvas");
+    if (!c.nodes || !c.nodes.length) { panX = 40; panY = 70; zoom = 1; applyCanvasTransform(); return; }
+    const minX = Math.min(...c.nodes.map(n => n.x)), minY = Math.min(...c.nodes.map(n => n.y));
+    const maxX = Math.max(...c.nodes.map(n => n.x + (n.w || 250))), maxY = Math.max(...c.nodes.map(n => n.y + (n.h || 120)));
+    zoom = Math.min(1, Math.max(0.18, Math.min((view.clientWidth - 90) / Math.max(300, maxX - minX), (view.clientHeight - 140) / Math.max(200, maxY - minY))));
+    panX = Math.round(45 - minX * zoom); panY = Math.round(70 - minY * zoom);
     applyCanvasTransform();
   }
-
-  const canvasView = document.getElementById("view-canvas");
-  canvasView.addEventListener("mousedown", (e) => {
-    if (e.target.closest(".node") || e.target.closest(".canvas-top-bar") || e.target.closest(".canvas-toolbar") || e.target.closest(".zoom-controls")) return;
-    const startX = e.clientX - panX;
-    const startY = e.clientY - panY;
-    function onMove(ev) {
-      panX = ev.clientX - startX;
-      panY = ev.clientY - startY;
-      applyCanvasTransform();
-    }
-    function onUp() {
-      window.removeEventListener("mousemove", onMove);
-      window.removeEventListener("mouseup", onUp);
-    }
-    window.addEventListener("mousemove", onMove);
-    window.addEventListener("mouseup", onUp);
-  });
-
-  canvasView.addEventListener("wheel", (e) => {
-    e.preventDefault();
-    changeZoom(e.deltaY < 0 ? 0.08 : -0.08);
-  }, { passive: false });
 
   function renderCanvas() {
     const selector = document.getElementById("canvas-selector");
     selector.innerHTML = "";
-    Object.keys(state.canvases).sort((a, b) => a.localeCompare(b, "fi")).forEach(name => {
+    Object.keys(state.canvases).sort().forEach(name => {
       const opt = document.createElement("option");
-      opt.value = name;
-      opt.textContent = name;
+      opt.value = name; opt.textContent = name;
       if (name === activeCanvasName) opt.selected = true;
       selector.appendChild(opt);
     });
-
-    const currentCanvas = getActiveCanvas();
-    const container = document.getElementById("canvas-nodes");
+    const currentCanvas = getActiveCanvas(), container = document.getElementById("canvas-nodes");
     container.innerHTML = "";
-
     (currentCanvas.nodes || []).forEach(node => {
       const el = document.createElement("div");
-      el.className = "node"
-        + (connectFromId === node.id ? " selected" : "")
-        + (node.isImage ? " is-image" : "")
-        + (node.isGroup ? " is-group" : "");
-      el.id = node.id;
-      el.dataset.color = node.color || "5";
-      el.style.left = node.x + "px";
-      el.style.top = node.y + "px";
+      el.className = "node" + (connectFromId === node.id ? " selected" : "") + (node.isImage ? " is-image" : "") + (node.isGroup ? " is-group" : "");
+      el.id = node.id; el.dataset.color = node.color || "5";
+      el.style.left = node.x + "px"; el.style.top = node.y + "px";
       if (node.w) el.style.width = node.w + "px";
       if (node.h) el.style.minHeight = node.h + "px";
-      if (node.isImage && node.h) el.style.height = node.h + "px";
 
       const del = document.createElement("button");
-      del.className = "node-del";
-      del.textContent = "✕";
+      del.className = "node-del"; del.textContent = "✕";
       del.onclick = (e) => { e.stopPropagation(); deleteNode(node.id); };
       el.appendChild(del);
 
-      if (node.img) {
-        const img = document.createElement("img");
-        img.src = node.img;
-        el.appendChild(img);
-      }
-
+      if (node.img) { const img = document.createElement("img"); img.src = node.img; el.appendChild(img); }
       if (!node.isImage || node.text) {
         const content = document.createElement("div");
-        content.className = "node-content";
-        content.contentEditable = true;
-        content.textContent = node.text || "";
-        content.oninput = () => {
-          node.text = content.textContent;
-          saveState();
-          drawLines();
-        };
+        content.className = "node-content"; content.contentEditable = true; content.textContent = node.text || "";
+        content.oninput = () => { node.text = content.textContent; saveState(); drawLines(); };
         content.onmousedown = (e) => e.stopPropagation();
         el.appendChild(content);
       }
-
       el.onmousedown = (e) => {
         e.stopPropagation();
-        if (connectMode) {
-          handleConnectClick(node.id);
-          return;
-        }
-        const startX = e.clientX / zoom - node.x;
-        const startY = e.clientY / zoom - node.y;
-
-        function onMove(ev) {
-          node.x = Math.round(ev.clientX / zoom - startX);
-          node.y = Math.round(ev.clientY / zoom - startY);
-          el.style.left = node.x + "px";
-          el.style.top = node.y + "px";
-          drawLines();
-        }
-        function onUp() {
-          window.removeEventListener("mousemove", onMove);
-          window.removeEventListener("mouseup", onUp);
-          saveState();
-        }
-        window.addEventListener("mousemove", onMove);
-        window.addEventListener("mouseup", onUp);
+        if (connectMode) { handleConnectClick(node.id); return; }
+        const startX = e.clientX / zoom - node.x, startY = e.clientY / zoom - node.y;
+        function onMove(ev) { node.x = Math.round(ev.clientX / zoom - startX); node.y = Math.round(ev.clientY / zoom - startY); el.style.left = node.x + "px"; el.style.top = node.y + "px"; drawLines(); }
+        function onUp() { window.removeEventListener("mousemove", onMove); window.removeEventListener("mouseup", onUp); saveState(); }
+        window.addEventListener("mousemove", onMove); window.addEventListener("mouseup", onUp);
       };
-
       container.appendChild(el);
     });
-    applyCanvasTransform();
-    drawLines();
+    applyCanvasTransform(); drawLines();
   }
 
   function addNode(color) {
-    const c = getActiveCanvas();
-    c.nodes.push({
-      id: "n" + Date.now(),
-      x: 100 + Math.floor(Math.random() * 150),
-      y: 100 + Math.floor(Math.random() * 150),
-      w: 240,
-      h: 56,
-      color,
-      text: "Uusi käsite",
-      img: "",
-      isImage: false,
-      isGroup: false
-    });
-    saveState();
-    renderCanvas();
+    getActiveCanvas().nodes.push({ id: "n" + Date.now(), x: 120, y: 120, w: 240, h: 56, color, text: "Uusi käsite", img: "", isImage: false, isGroup: false });
+    saveState(); renderCanvas();
   }
 
   function addImageNode() {
     const url = prompt("Liitä kuvan verkko-osoite (URL):");
     if (!url) return;
-    const c = getActiveCanvas();
-    c.nodes.push({
-      id: "n" + Date.now(),
-      x: 160,
-      y: 140,
-      w: 260,
-      h: 180,
-      color: "5",
-      text: "",
-      img: url,
-      isImage: true,
-      isGroup: false
-    });
-    saveState();
-    renderCanvas();
+    getActiveCanvas().nodes.push({ id: "n" + Date.now(), x: 160, y: 140, w: 260, h: 180, color: "5", text: "", img: url, isImage: true, isGroup: false });
+    saveState(); renderCanvas();
   }
 
   function deleteNode(id) {
     const c = getActiveCanvas();
     c.nodes = c.nodes.filter(n => n.id !== id);
     c.edges = c.edges.filter(edge => edge.from !== id && edge.to !== id);
-    saveState();
-    renderCanvas();
+    saveState(); renderCanvas();
   }
 
   function toggleConnectMode() {
-    connectMode = !connectMode;
-    connectFromId = null;
+    connectMode = !connectMode; connectFromId = null;
     const btn = document.getElementById("connect-btn");
     btn.classList.toggle("active-mode", connectMode);
     btn.textContent = connectMode ? "Valitse 1. ja 2. kortti..." : "🔗 Yhdistä nuolella";
@@ -1566,108 +760,38 @@
   }
 
   function handleConnectClick(id) {
-    if (!connectFromId) {
-      connectFromId = id;
-      renderCanvas();
-    } else if (connectFromId !== id) {
-      const c = getActiveCanvas();
-      c.edges.push({ from: connectFromId, to: id, toEnd: "arrow" });
-      connectFromId = null;
-      connectMode = false;
+    if (!connectFromId) { connectFromId = id; renderCanvas(); }
+    else if (connectFromId !== id) {
+      getActiveCanvas().edges.push({ from: connectFromId, to: id, toEnd: "arrow" });
+      connectFromId = null; connectMode = false;
       const btn = document.getElementById("connect-btn");
-      btn.classList.remove("active-mode");
-      btn.textContent = "🔗 Yhdistä nuolella";
-      saveState();
-      renderCanvas();
+      btn.classList.remove("active-mode"); btn.textContent = "🔗 Yhdistä nuolella";
+      saveState(); renderCanvas();
     }
   }
 
-  function clearLines() {
-    getActiveCanvas().edges = [];
-    saveState();
-    drawLines();
-  }
-
-  function getEdgeAnchor(el, side, targetCenter) {
-    const x = el.offsetLeft;
-    const y = el.offsetTop;
-    const w = el.offsetWidth;
-    const h = el.offsetHeight;
-    const cx = x + w / 2;
-    const cy = y + h / 2;
-
-    if (side === "top") return { x: cx, y };
-    if (side === "bottom") return { x: cx, y: y + h };
-    if (side === "left") return { x, y: cy };
-    if (side === "right") return { x: x + w, y: cy };
-
-    const dx = targetCenter.x - cx;
-    const dy = targetCenter.y - cy;
-    if (Math.abs(dx) > Math.abs(dy)) {
-      return dx > 0 ? { x: x + w, y: cy } : { x, y: cy };
-    } else {
-      return dy > 0 ? { x: cx, y: y + h } : { x: cx, y };
-    }
-  }
+  function clearLines() { getActiveCanvas().edges = []; saveState(); drawLines(); }
 
   function drawLines() {
     const svg = document.getElementById("canvas-lines");
-    svg.innerHTML = `
-      <defs>
-        <marker id="arrow-end" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto">
-          <polygon points="0 0, 10 4, 0 8" fill="#a78bfa" />
-        </marker>
-        <marker id="arrow-start" markerWidth="10" markerHeight="8" refX="1" refY="4" orient="auto">
-          <polygon points="10 0, 0 4, 10 8" fill="#a78bfa" />
-        </marker>
-      </defs>
-    `;
-
-    const c = getActiveCanvas();
-    (c.edges || []).forEach(edge => {
-      const el1 = document.getElementById(edge.from);
-      const el2 = document.getElementById(edge.to);
+    svg.innerHTML = "<defs><marker id='arrow-end' markerWidth='10' markerHeight='8' refX='9' refY='4' orient='auto'><polygon points='0 0, 10 4, 0 8' fill='#a78bfa' /></marker></defs>";
+    (getActiveCanvas().edges || []).forEach(edge => {
+      const el1 = document.getElementById(edge.from), el2 = document.getElementById(edge.to);
       if (!el1 || !el2) return;
-
-      const c1 = { x: el1.offsetLeft + el1.offsetWidth / 2, y: el1.offsetTop + el1.offsetHeight / 2 };
-      const c2 = { x: el2.offsetLeft + el2.offsetWidth / 2, y: el2.offsetTop + el2.offsetHeight / 2 };
-
-      const p1 = getEdgeAnchor(el1, edge.fromSide, c2);
-      const p2 = getEdgeAnchor(el2, edge.toSide, c1);
-
       const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
-      line.setAttribute("x1", p1.x);
-      line.setAttribute("y1", p1.y);
-      line.setAttribute("x2", p2.x);
-      line.setAttribute("y2", p2.y);
-      line.setAttribute("stroke", "#a78bfa");
-      line.setAttribute("stroke-width", "3");
-
-      if (edge.toEnd !== "none") {
-        line.setAttribute("marker-end", "url(#arrow-end)");
-      }
-      if (edge.fromEnd === "arrow") {
-        line.setAttribute("marker-start", "url(#arrow-start)");
-      }
+      line.setAttribute("x1", el1.offsetLeft + el1.offsetWidth / 2);
+      line.setAttribute("y1", el1.offsetTop + el1.offsetHeight / 2);
+      line.setAttribute("x2", el2.offsetLeft + el2.offsetWidth / 2);
+      line.setAttribute("y2", el2.offsetTop + el2.offsetHeight / 2);
+      line.setAttribute("stroke", "#a78bfa"); line.setAttribute("stroke-width", "3");
+      line.setAttribute("marker-end", "url(#arrow-end)");
       svg.appendChild(line);
-
-      if (edge.label) {
-        const textEl = document.createElementNS("http://www.w3.org/2000/svg", "text");
-        textEl.setAttribute("x", (p1.x + p2.x) / 2);
-        textEl.setAttribute("y", (p1.y + p2.y) / 2 - 6);
-        textEl.setAttribute("fill", "#ececf1");
-        textEl.setAttribute("font-size", "13");
-        textEl.setAttribute("text-anchor", "middle");
-        textEl.textContent = edge.label;
-        svg.appendChild(textEl);
-      }
     });
   }
 
   function exportData() {
-    const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
     const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(state, null, 2)], { type: "application/json" }));
     a.download = "filosofia-muistiinpanot.json";
     a.click();
   }
@@ -1681,15 +805,10 @@
         state = JSON.parse(reader.result);
         if (!Array.isArray(state.cards)) state.cards = [];
         state.cards.forEach(ensureCardSM2);
-        activeNoteId = state.notes[0]?.id || null;
+        activeNoteId = state.notes[0] ? state.notes[0].id : null;
         activeCanvasName = Object.keys(state.canvases || {})[0] || "Pääkartta";
-        saveState();
-        renderTree();
-        renderCards();
-        renderCanvas();
-      } catch {
-        alert("Tiedosto ei ole kelvollinen varmuuskopio.");
-      }
+        saveState(); renderTree(); renderCards(); renderCanvas();
+      } catch { alert("Virheellinen varmuuskopiotiedosto."); }
     };
     reader.readAsText(file);
   }
