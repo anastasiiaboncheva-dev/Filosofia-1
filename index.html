@@ -118,7 +118,7 @@
   <div class="backup-actions">
     <button type="button" class="small-btn obsidian-btn" id="btn-folder" onclick="openFolderPicker()">📂 Tuo Obsidian-kansio</button>
     <input type="file" id="obsidian-folder" style="display:none" webkitdirectory directory multiple onchange="importObsidianFiles(event)">
-    <button type="button" class="small-btn" onclick="exportData()">Vie tiedot</button>
+    <button type="button" class="small-btn" onclick="exportData()">Vie tiedot (kevyt)</button>
     <button type="button" class="small-btn" onclick="document.getElementById('import-file').click()">Tuo tiedot</button>
     <input type="file" id="import-file" style="display:none" accept=".json" onchange="importData(event)">
   </div>
@@ -232,7 +232,8 @@
       notes: [{ id: 1, folderPath: "Esimerkki", title: "Etiikka", body: "Valitse yläpalkista 'Tuo Obsidian-kansio' ja osoita tietokoneeltasi pääkansio." }],
       cards: [],
       canvases: { "Pääkartta": { folderPath: "Esimerkki", nodes: [], edges: [] } },
-      images: {}
+      images: {},
+      imagePaths: {}
     };
   }
 
@@ -246,7 +247,8 @@
           notes: Array.isArray(p.notes) ? p.notes : getDefaultData().notes,
           cards: Array.isArray(p.cards) ? p.cards : [],
           canvases: (p.canvases && typeof p.canvases === "object") ? p.canvases : getDefaultData().canvases,
-          images: (p.images && typeof p.images === "object") ? p.images : {}
+          images: (p.images && typeof p.images === "object") ? p.images : {},
+          imagePaths: (p.imagePaths && typeof p.imagePaths === "object") ? p.imagePaths : {}
         };
       }
     }
@@ -267,12 +269,60 @@
   let connectFromId = null;
   let panX = 40, panY = 70, zoom = 0.6;
 
+  function encodeRepoPath(relPath) {
+    return relPath.split("/").map(part => encodeURIComponent(part)).join("/");
+  }
+
+  function getImageCandidates(fileName, contextFolder) {
+    if (!fileName) return [];
+    const raw = decodeURIComponent(fileName).split("|")[0].trim().replace(/\\/g, "/");
+    const baseName = raw.split("/").pop();
+    const key = baseName.toLowerCase();
+    const list = [];
+    if (state.images && state.images[key]) list.push(state.images[key]);
+    if (state.imagePaths && state.imagePaths[key]) {
+      const p = state.imagePaths[key];
+      list.push(encodeRepoPath(p));
+      const noRoot = p.split("/").slice(1).join("/");
+      if (noRoot) list.push(encodeRepoPath(noRoot));
+    }
+    if (contextFolder) {
+      list.push(encodeRepoPath(contextFolder + "/" + baseName));
+      const noRootFolder = contextFolder.split("/").slice(1).join("/");
+      if (noRootFolder) list.push(encodeRepoPath(noRootFolder + "/" + baseName));
+    }
+    list.push(encodeRepoPath(raw));
+    list.push(encodeRepoPath(baseName));
+    list.push("images/" + encodeURIComponent(baseName));
+    return [...new Set(list)];
+  }
+
+  function buildSmartImgTag(fileName, contextFolder) {
+    const candidates = getImageCandidates(fileName, contextFolder);
+    if (!candidates.length) return "";
+    const first = candidates[0].replace(/'/g, "%27");
+    const rest = candidates.slice(1).map(u => u.replace(/'/g, "%27")).join("|");
+    return "<img src='" + first + "' data-fallbacks='" + rest + "' onerror=\"window.tryNextImg(this)\">";
+  }
+
+  window.tryNextImg = function(imgEl) {
+    const raw = imgEl.getAttribute("data-fallbacks") || "";
+    if (!raw) {
+      imgEl.style.display = "none";
+      return;
+    }
+    const arr = raw.split("|");
+    const next = arr.shift();
+    imgEl.setAttribute("data-fallbacks", arr.join("|"));
+    imgEl.src = next;
+  };
+
   function saveState() {
     try {
       localStorage.setItem("filosofia_app_v4", JSON.stringify(state));
     } catch (err) {
       try {
-        const slim = { notes: state.notes, cards: state.cards, canvases: state.canvases, images: {} };
+        const slim = { notes: state.notes, cards: state.cards, canvases: state.canvases, images: {}, imagePaths: state.imagePaths || {} };
         localStorage.setItem("filosofia_app_v4", JSON.stringify(slim));
       } catch (e2) {}
     }
@@ -340,14 +390,18 @@
     let importedNotes = 0, importedCards = 0, importedCanvases = 0;
 
     try {
+      if (!state.imagePaths) state.imagePaths = {};
       for (const file of files) {
         const relPath = (file.webkitRelativePath || file.name).replace(/\\/g, "/");
         if (relPath.includes("/.obsidian/")) continue;
-        if (/\.(png|jpe?g|gif|webp|svg|bmp|avif)$/i.test(file.name) && file.size < 10485760) {
-          const dataUrl = await fileToDataUrl(file);
-          if (dataUrl) {
-            state.images[file.name.toLowerCase()] = dataUrl;
-            state.images[relPath.toLowerCase()] = dataUrl;
+        if (/\.(png|jpe?g|gif|webp|svg|bmp|avif)$/i.test(file.name)) {
+          state.imagePaths[file.name.toLowerCase()] = relPath;
+          if (file.size < 10485760) {
+            const dataUrl = await fileToDataUrl(file);
+            if (dataUrl) {
+              state.images[file.name.toLowerCase()] = dataUrl;
+              state.images[relPath.toLowerCase()] = dataUrl;
+            }
           }
         }
       }
@@ -394,17 +448,22 @@
             }
             (canvasData.nodes || []).forEach((n, idx) => {
               let text = (n.text || n.label || "").replace(/^#+\s*/gm, "").trim();
-              let imgSrc = "", isImageNode = false;
+              let imgName = "", isImageNode = false;
               if (n.type === "file" && n.file) {
-                const fn = decodeURIComponent(n.file).split("/").pop().toLowerCase();
-                if (/\.(png|jpe?g|gif|webp|svg|bmp|avif)$/i.test(fn)) { imgSrc = state.images[fn] || ""; isImageNode = true; text = ""; }
-                else text = fn.replace(/\.md$/i, "");
+                const fn = decodeURIComponent(n.file).split("/").pop();
+                if (/\.(png|jpe?g|gif|webp|svg|bmp|avif)$/i.test(fn)) {
+                  imgName = fn;
+                  isImageNode = true;
+                  text = "";
+                } else {
+                  text = fn.replace(/\.md$/i, "");
+                }
               }
               nodes.push({
                 id: n.id || ("obs_" + Date.now() + "_" + idx),
                 x: Math.round((n.x || 0) - minX + 40), y: Math.round((n.y || 0) - minY + 40),
                 w: n.width || 240, h: n.height || 60, color: String(n.color || "5"),
-                text, img: imgSrc, isImage: isImageNode, isGroup: n.type === "group"
+                text, imgFile: imgName, img: "", isImage: isImageNode, isGroup: n.type === "group"
               });
             });
             (canvasData.edges || []).forEach(edge => {
@@ -493,10 +552,7 @@
       return;
     }
     let html = current.body.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-    html = html.replace(/!\[\[([^\]]+)\]\]/g, (m, fname) => {
-      const key = fname.split("|")[0].split("/").pop().trim().toLowerCase();
-      return state.images[key] ? "<img src='" + state.images[key] + "'>" : "<span>[Kuva: " + fname + "]</span>";
-    });
+    html = html.replace(/!\[\[([^\]]+)\]\]/g, (m, fname) => buildSmartImgTag(fname, current.folderPath));
     html = html.replace(/\[\[([^\]]+)\]\]/g, (m, target) => {
       const clean = target.split("|")[0].trim();
       const label = target.split("|")[1] || clean;
@@ -741,7 +797,16 @@
       del.onclick = (e) => { e.stopPropagation(); deleteNode(node.id); };
       el.appendChild(del);
 
-      if (node.img) { const img = document.createElement("img"); img.src = node.img; el.appendChild(img); }
+      if (node.img || node.imgFile) {
+        const candidates = node.img ? [node.img] : getImageCandidates(node.imgFile, currentCanvas.folderPath);
+        if (candidates.length) {
+          const img = document.createElement("img");
+          img.src = candidates[0];
+          img.setAttribute("data-fallbacks", candidates.slice(1).join("|"));
+          img.onerror = function() { window.tryNextImg(this); };
+          el.appendChild(img);
+        }
+      }
       if (!node.isImage || node.text) {
         const content = document.createElement("div");
         content.className = "node-content"; content.contentEditable = true; content.textContent = node.text || "";
@@ -820,10 +885,42 @@
   }
 
   function exportData() {
+    const cleanCanvases = {};
+    Object.entries(state.canvases || {}).forEach(([k, v]) => {
+      cleanCanvases[k] = {
+        folderPath: v.folderPath || "Omat",
+        edges: v.edges || [],
+        nodes: (v.nodes || []).map(n => ({ ...n, img: "" }))
+      };
+    });
+    const lightPayload = {
+      notes: state.notes,
+      cards: state.cards,
+      canvases: cleanCanvases,
+      images: {},
+      imagePaths: state.imagePaths || {}
+    };
     const a = document.createElement("a");
-    a.href = URL.createObjectURL(new Blob([JSON.stringify(state, null, 2)], { type: "application/json" }));
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(lightPayload)], { type: "application/json" }));
     a.download = "filosofia-muistiinpanot.json";
     a.click();
+  }
+
+  function applyLoadedState(parsed) {
+    if (!parsed || typeof parsed !== "object") return;
+    state = {
+      notes: Array.isArray(parsed.notes) ? parsed.notes : getDefaultData().notes,
+      cards: Array.isArray(parsed.cards) ? parsed.cards : [],
+      canvases: (parsed.canvases && typeof parsed.canvases === "object") ? parsed.canvases : getDefaultData().canvases,
+      images: (parsed.images && typeof parsed.images === "object") ? parsed.images : {},
+      imagePaths: (parsed.imagePaths && typeof parsed.imagePaths === "object") ? parsed.imagePaths : {}
+    };
+    state.cards.forEach(ensureCardSM2);
+    activeNoteId = state.notes[0] ? state.notes[0].id : null;
+    activeCanvasName = Object.keys(state.canvases)[0] || "Pääkartta";
+    openFolders = {};
+    state.notes.forEach(n => { const first = (n.folderPath || "").split("/")[0]; if (first) openFolders[first] = true; });
+    saveState(); renderTree(); renderCards(); renderCanvas();
   }
 
   function importData(e) {
@@ -831,21 +928,28 @@
     if (!file) return;
     const reader = new FileReader();
     reader.onload = () => {
-      try {
-        state = JSON.parse(reader.result);
-        if (!Array.isArray(state.cards)) state.cards = [];
-        state.cards.forEach(ensureCardSM2);
-        activeNoteId = state.notes[0] ? state.notes[0].id : null;
-        activeCanvasName = Object.keys(state.canvases || {})[0] || "Pääkartta";
-        saveState(); renderTree(); renderCards(); renderCanvas();
-      } catch { alert("Virheellinen varmuuskopiotiedosto."); }
+      try { applyLoadedState(JSON.parse(reader.result)); }
+      catch { alert("Virheellinen varmuuskopiotiedosto."); }
     };
     reader.readAsText(file);
+  }
+
+  async function loadPublicDataIfAvailable() {
+    try {
+      const res = await fetch("filosofia-muistiinpanot.json?t=" + Date.now());
+      if (!res.ok) return;
+      const remoteData = await res.json();
+      const isDefaultOnly = state.notes.length <= 1 && (!state.notes[0] || state.notes[0].folderPath === "Esimerkki");
+      if (isDefaultOnly && remoteData && Array.isArray(remoteData.notes) && remoteData.notes.length > 0) {
+        applyLoadedState(remoteData);
+      }
+    } catch (e) {}
   }
 
   renderTree();
   renderCards();
   renderCanvas();
+  loadPublicDataIfAvailable();
 </script>
 </body>
 </html>
